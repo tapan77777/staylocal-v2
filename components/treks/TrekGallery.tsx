@@ -116,9 +116,6 @@ export default function TrekGallery({ photos }: { photos: TrekContent['gallery']
         <div className={s.galBtns}>
           <button type="button" onClick={() => nudge(-1)} aria-label="Scroll photos left">←</button>
           <button type="button" onClick={() => nudge(1)} aria-label="Scroll photos right">→</button>
-          <button type="button" onClick={() => setOn(v => !v)} aria-pressed={!on}>
-            {on ? '❚❚ Pause' : '▶ Play'}
-          </button>
         </div>
       </div>
       <div

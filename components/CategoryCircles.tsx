@@ -23,6 +23,7 @@ export default function CategoryCircles({ active, onChange }: Props) {
       className="hide-scrollbar"
       style={{
         display: 'flex',
+        justifyContent: 'center',
         gap: 18,
         overflowX: 'auto',
         padding: '8px 20px 10px',
