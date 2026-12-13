@@ -5,7 +5,7 @@
 .header p:not(:first-child) { font-size: 13px; line-height: 1.8; color: #526247; max-width: 630px; }
 .eyebrow { color: #526247; text-transform: uppercase; letter-spacing: 1.8px; font-size: 10px; font-weight: 700; line-height: 1.7; }
 .back { color: #47744b; font-size: 12px; text-decoration: none; display: inline-block; padding: 12px 0; }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin: 35px 0; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 25px; margin: 35px 0; }
 .choices>a { background: #fff; border: 1px solid #dce4d3; border-radius: 15px; padding: 35px; color: inherit; text-decoration: none; }
 .choices>a:first-child { background: #edf2e5; }
 .choiceIcon { color: #4c7d47; font-size: 34px; display: block; margin-bottom: 28px; }

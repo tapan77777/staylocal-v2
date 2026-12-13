@@ -8,6 +8,7 @@ const LINKS = [
   { href: '/', label: 'Home' },
   { href: '/treks', label: 'Treks' },
   { href: '/tours', label: 'Tours' },
+  { href: '/adventures', label: 'Adventures' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
 ]

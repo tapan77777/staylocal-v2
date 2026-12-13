@@ -1,4 +1,5 @@
 import { trekSystemEnabled } from '@/lib/treks/flags'
+import { activitySystemEnabled } from '@/lib/activities/flags'
 import { formatInr } from '@/lib/pricing'
 import { prisma } from '@/lib/prisma'
 import BookingActions from '@/components/admin/BookingActions'
@@ -18,6 +19,10 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
 
   const selections = trekSystemEnabled() ? await prisma.trekEnquiry.findMany({ where: { bookingId: { in: bookings.map(b => b.id) } } }) : []
   const trekSelections = new Map(selections.map(s => [s.bookingId, s]))
+  const actSelections = activitySystemEnabled() && bookings.length
+    ? await prisma.activityEnquiry.findMany({ where: { bookingId: { in: bookings.map(b => b.id) } } })
+    : []
+  const activitySelections = new Map(actSelections.map(s => [s.bookingId, s]))
 
   const statuses = ['all', 'pending', 'confirmed', 'cancelled']
 
@@ -47,7 +52,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
                   <td style={td}>{b.name}</td>
                   <td style={td}>{b.phone}</td>
                   <td style={td}>{b.email || '—'}</td>
-                  <td style={td}>{b.tripSlug}{trekSelections.has(b.id) && <><small style={{ display: 'block', marginTop: 5 }}>{trekSelections.get(b.id)!.departureLabel}</small><small style={{ display: 'block', marginTop: 4 }}>{formatInr(trekSelections.get(b.id)!.priceAdult)} / person · {b.estimatedPrice !== null ? `${formatInr(b.estimatedPrice)} estimated total` : 'quote pending'}</small></>}</td>
+                  <td style={td}>{b.tripSlug}{trekSelections.has(b.id) && <><small style={{ display: 'block', marginTop: 5 }}>{trekSelections.get(b.id)!.departureLabel}</small><small style={{ display: 'block', marginTop: 4 }}>{formatInr(trekSelections.get(b.id)!.priceAdult)} / person · {b.estimatedPrice !== null ? `${formatInr(b.estimatedPrice)} estimated total` : 'quote pending'}</small></>}{activitySelections.has(b.id) && <><small style={{ display: 'block', marginTop: 5 }}>{activitySelections.get(b.id)!.activityDate} · {activitySelections.get(b.id)!.sessionLabel}</small><small style={{ display: 'block', marginTop: 4 }}>{formatInr(activitySelections.get(b.id)!.priceAdult)} / person · {b.estimatedPrice !== null ? `${formatInr(b.estimatedPrice)} estimated total` : 'quote pending'}</small></>}</td>
                   <td style={td}>{b.people}</td>
                   <td style={td}>{b.month || '—'}</td>
                   <td style={td}>

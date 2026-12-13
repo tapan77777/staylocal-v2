@@ -6,6 +6,7 @@ export default function DiscoveryLinks() {
   const links = [
     { href: '/treks', label: 'Treks', sub: 'Himalayan trails' },
     { href: '/tours', label: 'Tours', sub: 'Curated journeys' },
+    { href: '/adventures', label: 'Adventures', sub: 'Independent activities' },
     { href: '/trips', label: 'All trips', sub: 'Browse everything' },
   ]
   return (

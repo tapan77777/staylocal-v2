@@ -1,10 +1,10 @@
 'use client'
 import { useState } from 'react'
-import { isDedicatedTrek } from '@/lib/discovery'
+import { isDedicatedActivity, isDedicatedTrek } from '@/lib/discovery'
 import Link from 'next/link'
 
 interface Trip {
-  productKind?: 'TREK' | 'TOUR' | null
+  productKind?: 'TREK' | 'TOUR' | 'ACTIVITY' | null
   publicPath?: string
   enquiryOnly?: boolean
   id: number
@@ -30,7 +30,7 @@ interface Props {
 }
 
 export default function TripCard({ trip, size = 'default' }: Props) {
-  const enquiryOnly = isDedicatedTrek(trip) && trip.enquiryOnly
+  const enquiryOnly = (isDedicatedTrek(trip) || isDedicatedActivity(trip)) && trip.enquiryOnly
   const images: string[] = (() => {
     try {
       const parsed = JSON.parse(trip.gallery)

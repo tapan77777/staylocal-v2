@@ -3,6 +3,8 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { AdminError } from '@/lib/admin-errors'
 import { trekSystemEnabled, trekWritesEnabled, trekFixturesAllowed } from './flags'
+import { activitySystemEnabled } from '@/lib/activities/flags'
+import { getPublishedActivities } from '@/lib/activities/store'
 import { decodeTrekConfig, optionPackageSlug, confirmedOptionPrice, trekWriteSchema, trekDisplayPrice, trekPublicationProblems, type AdminTrekRecord, type TrekRecord, type TrekWrite } from './schema'
 
 const include = { trip: { include: { packages: true } }, package: true } as const
@@ -44,15 +46,28 @@ export const getPublishedTreks = cache(async (): Promise<TrekRecord[]> => {
 })
 export const getPublishedTrek = cache(async (slug: string) => (await getPublishedTreks()).find(t => t.slug === slug) ?? null)
 export async function getClassifications(ids: number[]) {
-  if (!trekSystemEnabled() || !ids.length) return []
+  if ((!trekSystemEnabled() && !activitySystemEnabled()) || !ids.length) return []
   return prisma.tripClassification.findMany({ where: { tripId: { in: ids } } })
 }
 // Legacy JSON consumers do not render fixture warnings. Never expose test inventory there.
 export async function publicInventoryOnly<T extends { id: number }>(trips: T[]): Promise<(T & { enquiryOnly?: boolean; priceOnRequest?: boolean })[]> {
   const kinds = new Map((await getClassifications(trips.map(t => t.id))).map(c => [c.tripId, c.kind]))
-  if (![...kinds.values()].includes('TREK')) return trips
-  const visible = new Map((await getPublishedTreks()).map(t => [t.id, t]))
-  return trips.filter(t => kinds.get(t.id) !== 'TREK' || visible.has(t.id)).map(t => visible.get(t.id)?.content.enquiryOnly ? { ...t, enquiryOnly: true, priceOnRequest: true } : t)
+  const hasTrek = [...kinds.values()].includes('TREK')
+  const hasActivity = [...kinds.values()].includes('ACTIVITY')
+  if (!hasTrek && !hasActivity) return trips
+  const visibleTreks = hasTrek ? new Map((await getPublishedTreks()).map(t => [t.id, t])) : new Map()
+  const visibleActivities = hasActivity ? new Map((await getPublishedActivities()).map(a => [a.id, a])) : new Map()
+  return trips
+    .filter(t => {
+      const kind = kinds.get(t.id)
+      if (kind === 'TREK') return visibleTreks.has(t.id)
+      if (kind === 'ACTIVITY') return visibleActivities.has(t.id)
+      return true
+    })
+    .map(t => {
+      const item = visibleTreks.get(t.id) ?? visibleActivities.get(t.id)
+      return item?.content.enquiryOnly ? { ...t, enquiryOnly: true, priceOnRequest: true } : t
+    })
 }
 export async function saveTrek(input: unknown, id?: number): Promise<AdminTrekRecord> {
   if (!trekWritesEnabled()) throw new AdminError('Trek storage is not enabled for writing. Apply the reviewed upgrade to the intended database first.', 503)

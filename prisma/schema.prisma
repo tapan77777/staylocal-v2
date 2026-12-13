@@ -45,9 +45,12 @@ model Trip {
   packages       TripPackage[]
   experience     TripExperience?
   classification TripClassification?
-  trekContent    TrekContent?
-  trekDepartures TrekDeparture[]
-  trekEnquiries  TrekEnquiry[]
+  trekContent       TrekContent?
+  trekDepartures    TrekDeparture[]
+  trekEnquiries     TrekEnquiry[]
+  activityContent   ActivityContent?
+  activitySessions  ActivitySession[]
+  activityEnquiries ActivityEnquiry[]
 }
 
 // Additive opt-in configuration. Existing Trip/TripPackage scalar columns stay intact.
@@ -81,7 +84,8 @@ model TripPackage {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  trekContent TrekContent?
+  trekContent     TrekContent?
+  activityContent ActivityContent?
 
   @@unique([tripId, slug])
   @@index([tripId, sortOrder])
@@ -113,14 +117,16 @@ model Booking {
   packageId      Int?
   packageLabel   String       @default("")
   estimatedPrice Int?
-  createdAt      DateTime     @default(now())
-  trekEnquiry    TrekEnquiry?
+  createdAt       DateTime         @default(now())
+  trekEnquiry     TrekEnquiry?
+  activityEnquiry ActivityEnquiry?
 }
 
 // Sidecar classification: absent = unreviewed legacy. No Trip scalar migration.
 enum ProductKind {
   TREK
   TOUR
+  ACTIVITY
 }
 
 model TripClassification {
@@ -168,6 +174,48 @@ model TrekEnquiry {
   departure      TrekDeparture? @relation(fields: [departureId], references: [id], onDelete: Restrict)
   departureLabel String         @default("")
   priceAdult     Int
+
+  @@index([tripId])
+}
+
+model ActivityContent {
+  tripId    Int         @id
+  trip      Trip        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  packageId Int         @unique
+  package   TripPackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+  config    Json
+  updatedAt DateTime    @updatedAt
+}
+
+model ActivitySession {
+  id         String            @id @default(cuid())
+  tripId     Int
+  trip       Trip              @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  key        String
+  label      String
+  startTime  String            @default("")
+  endTime    String            @default("")
+  status     String            @default("ACTIVE")
+  priceAdult Int?
+  maxGuests  Int?
+  notes      String            @default("")
+  updatedAt  DateTime          @updatedAt
+  enquiries  ActivityEnquiry[]
+
+  @@unique([tripId, key])
+  @@index([tripId, status])
+}
+
+model ActivityEnquiry {
+  bookingId    Int              @id
+  booking      Booking          @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  tripId       Int
+  trip         Trip             @relation(fields: [tripId], references: [id], onDelete: Restrict)
+  sessionId    String?
+  session      ActivitySession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  sessionLabel String           @default("")
+  activityDate String           @default("")
+  priceAdult   Int
 
   @@index([tripId])
 }
