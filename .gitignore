@@ -36,7 +36,7 @@ yarn-error.log*
 # Local documentation (do not commit)
 /docs/codebase-handbook/
 /docs/trek_page_implementation/
-docs/adventure_and_feedback_implementation
+/docs/adventure_and_feedback_implementation/
 
 # vercel
 .vercel
