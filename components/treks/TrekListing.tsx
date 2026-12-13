@@ -22,11 +22,13 @@ export function filterTreks(treks: TrekRecord[], filters: TrekFilters) {
     if (filters.difficulty && c.difficulty !== filters.difficulty) return false
     if (filters.season && !c.seasons.includes(filters.season as TrekRecord['content']['seasons'][number])) return false
     if (filters.duration) {
+      if (!['short', 'week', 'long'].includes(filters.duration)) return false
       if (filters.duration === 'short' && c.durationDays > 3) return false
       if (filters.duration === 'week' && (c.durationDays < 4 || c.durationDays > 6)) return false
       if (filters.duration === 'long' && c.durationDays < 7) return false
     }
-    if (filters.price && t.startingPrice !== null) {
+    if (filters.price) {
+      if (t.startingPrice === null || !['under-10000', '10000-20000', 'over-20000'].includes(filters.price)) return false
       if (filters.price === 'under-10000' && t.startingPrice >= 10000) return false
       if (filters.price === '10000-20000' && (t.startingPrice < 10000 || t.startingPrice > 20000)) return false
       if (filters.price === 'over-20000' && t.startingPrice <= 20000) return false
