@@ -1,5 +1,7 @@
 import { trekSystemEnabled } from '@/lib/treks/flags'
 import { saveTrekEnquiry } from '@/lib/treks/enquiry'
+import { activitySystemEnabled } from '@/lib/activities/flags'
+import { saveActivityEnquiry } from '@/lib/activities/enquiry'
 import { NextRequest, NextResponse } from 'next/server'
 import { adminAccess } from '@/lib/admin-access'
 import { adminError } from '@/lib/admin-errors'
@@ -32,13 +34,28 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'This trip is not available for enquiry.' }, { status: 400 })
   }
 
-  if (trekSystemEnabled()) {
+  const rawPayload = payload as Record<string, unknown>
+
+  if (trekSystemEnabled() || activitySystemEnabled()) {
     try {
       const kind = await prisma.tripClassification.findUnique({ where: { tripId: trip.id } })
-      if (kind?.kind === 'TREK') return NextResponse.json(await saveTrekEnquiry(trip.id, data, (payload as Record<string, unknown>).trekDepartureId))
-      if ((payload as Record<string, unknown>).trekDepartureId !== undefined) return NextResponse.json({ error: 'A trek departure cannot be attached to a tour enquiry.' }, { status: 400 })
+      if (kind?.kind === 'TREK') {
+        if (!trekSystemEnabled()) return NextResponse.json({ error: 'Trek enquiries are temporarily unavailable.' }, { status: 503 })
+        if (rawPayload.activitySelection !== undefined) return NextResponse.json({ error: 'An activity slot cannot be attached to a trek enquiry.' }, { status: 400 })
+        return NextResponse.json(await saveTrekEnquiry(trip.id, data, rawPayload.trekDepartureId))
+      }
+      if (kind?.kind === 'ACTIVITY') {
+        if (!activitySystemEnabled()) return NextResponse.json({ error: 'Activity bookings are temporarily unavailable.' }, { status: 503 })
+        if (rawPayload.trekDepartureId !== undefined) return NextResponse.json({ error: 'A trek departure cannot be attached to an activity booking.' }, { status: 400 })
+        return NextResponse.json(await saveActivityEnquiry(trip.id, data, rawPayload.activitySelection))
+      }
+      if (rawPayload.trekDepartureId !== undefined) return NextResponse.json({ error: 'A trek departure cannot be attached to a tour enquiry.' }, { status: 400 })
+      if (rawPayload.activitySelection !== undefined) return NextResponse.json({ error: 'An activity slot cannot be attached to a tour enquiry.' }, { status: 400 })
     } catch (error) { return adminError(error) }
-  } else if ((payload as Record<string, unknown>).trekDepartureId !== undefined) return NextResponse.json({ error: 'Trek enquiries are temporarily unavailable.' }, { status: 503 })
+  } else {
+    if (rawPayload.trekDepartureId !== undefined) return NextResponse.json({ error: 'Trek enquiries are temporarily unavailable.' }, { status: 503 })
+    if (rawPayload.activitySelection !== undefined) return NextResponse.json({ error: 'Activity bookings are temporarily unavailable.' }, { status: 503 })
+  }
 
   let packageId: number | null = null
   let packageLabel = ''

@@ -4,6 +4,7 @@ import { brand, waLink } from '@/lib/config'
 const EXPLORE = [
   { href: '/treks', label: 'Treks' },
   { href: '/tours', label: 'Tours' },
+  { href: '/adventures', label: 'Adventures' },
   { href: '/trips', label: 'All trips' },
   { href: '/#destinations', label: 'Destinations' },
   { href: '/#how-it-works', label: 'How booking works' },

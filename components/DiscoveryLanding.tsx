@@ -4,14 +4,14 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import TripCard from '@/components/TripCard'
 import { getPublicCatalogue } from '@/lib/public-catalogue'
-import { isDedicatedTrek, hasHimalayanWalks, type DiscoveryKind } from '@/lib/discovery'
+import { isDedicatedActivity, isDedicatedTrek, hasHimalayanWalks, type DiscoveryKind } from '@/lib/discovery'
 import { waLink } from '@/lib/config'
 import s from './Editorial.module.css'
 
 export default async function DiscoveryLanding({ kind }: { kind: DiscoveryKind }) {
   const trips = await getPublicCatalogue()
   const trek = kind === 'treks'
-  const primary = trips.filter(t => trek ? isDedicatedTrek(t) : !isDedicatedTrek(t))
+  const primary = trips.filter(t => trek ? isDedicatedTrek(t) : (!isDedicatedTrek(t) && !isDedicatedActivity(t)))
   const related = trek ? trips.filter(hasHimalayanWalks) : []
   return <><Navbar /><main id="main-content">
     <section className={`${s.landingHero} ${trek ? s.trekHero : ''}`}>

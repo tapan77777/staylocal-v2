@@ -52,7 +52,7 @@ export default async function AdminTrips() {
                   <td style={td}>
                     <Link href={`/admin/trips/${trip.id}/edit`} style={{ fontSize: 13, color: 'var(--green)', textDecoration: 'none', fontWeight: 600 }}>Edit</Link>
                     {' · '}
-                    <Link href={kinds.get(trip.id) === 'TREK' ? `/treks/${trip.slug}` : `/trip/${trip.slug}`} target="_blank" style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'none' }}>View</Link>
+                    <Link href={kinds.get(trip.id) === 'TREK' ? `/treks/${trip.slug}` : kinds.get(trip.id) === 'ACTIVITY' ? `/adventures/${trip.slug}` : `/trip/${trip.slug}`} target="_blank" style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'none' }}>View</Link>
                   </td>
                 </tr>
               ))}
