@@ -63,28 +63,40 @@ describe('public trek discovery and documentation', () => {
     expect(filterTreks([trek], { region: trek.content.region, difficulty: 'Moderate', duration: 'short', season: 'Spring', price: 'under-10000' })).toHaveLength(1)
     expect(filterTreks([trek], { season: 'Winter' })).toEqual([])
     expect(filterTreks([], {})).toEqual([])
+    expect(filterTreks([trek], { price: 'bogus' })).toEqual([])
+    const unpriced = { ...trek, startingPrice: null }
+    expect(filterTreks([unpriced], {})).toEqual([unpriced])
+    expect(filterTreks([unpriced], { price: 'under-10000' })).toEqual([])
     expect(filterTreks([trek], { duration: 'bogus' })).toEqual([])
   })
   it('renders essential detail content on the server with a route fallback and all closed-day descriptions', () => {
     const html = renderToStaticMarkup(<TrekDetail trek={trek} />)
     for (const stage of data.content.stages) expect(html).toContain(stage.description)
-    expect(html).toContain('A geographic map is not available')
+    expect(html).toContain(`Route overview with ${data.content.stages.length} stages`)
+    expect(html).toContain('not to scale and not a navigable trail trace')
+    expect(html).not.toContain('openstreetmap.org')
     expect(html).toContain('Artificial UI fixture values')
     expect(html).toContain('No seats are reserved')
     expect(html).toContain('LOCAL DESIGN FIXTURE')
     expect(html).not.toContain('application/ld+json')
   })
-  it('only renders the waypoint map and elevation profile with reviewed input', () => {
-    const unverified = structuredClone(trek)
-    unverified.content.routeVerification.verified = false
-    expect(renderToStaticMarkup(<ElevationProfile content={unverified.content} />)).not.toContain('<svg')
+  it('shows geographic links and elevation only for reviewed measurements', () => {
     const located = structuredClone(trek)
     located.content.stages[0].latitude = 0; located.content.stages[0].longitude = 0
     located.content.stages[1].latitude = 0.001; located.content.stages[1].longitude = 0.001
     const html = renderToStaticMarkup(<TrekDetail trek={located} />)
-    expect(html).toContain('Interactive route waypoint overview')
+    expect(html).toContain('openstreetmap.org/?mlat=0&amp;mlon=0')
+    expect(html).toContain('openstreetmap.org/?mlat=0.001&amp;mlon=0.001')
     expect(html).toContain('not a navigable trail trace')
-    expect(renderToStaticMarkup(<TrekDetail trek={unverified} />)).not.toContain('Interactive route waypoint overview')
+    expect(html).toContain('Stage elevation profile')
+    expect(renderToStaticMarkup(<ElevationProfile content={located.content} />)).toContain('<svg')
+
+    located.content.routeVerification.verified = false
+    const unreviewed = renderToStaticMarkup(<TrekDetail trek={located} />)
+    expect(unreviewed).not.toContain('openstreetmap.org')
+    expect(unreviewed).not.toContain('Stage elevation profile')
+    expect(unreviewed).toContain('not a navigable trail trace')
+    expect(renderToStaticMarkup(<ElevationProfile content={located.content} />)).not.toContain('<svg')
   })
   it('renders real GET filter fields and a compact-card link rather than a browse carousel', () => {
     const html = renderToStaticMarkup(<TrekListing treks={[trek]} />)

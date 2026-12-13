@@ -35,3 +35,22 @@ describe('Preview isolation', () => {
     expect(await response.json()).toEqual({ environment: 'preview', databaseId: env.PREVIEW_DATABASE_ID })
   })
 })
+
+describe('Neon endpoint isolation', () => {
+  const direct = 'postgresql://ep-example-123.c-8.us-east-1.aws.neon.tech/neondb'
+  const pooled = direct.replace('.c-8', '-pooler.c-8')
+  for (const verified of [direct, pooled]) {
+    const PRODUCTION_DATABASE_ID = databaseIdentity(verified)
+    it.each([direct, pooled])('blocks %s even with a matching Preview fingerprint', DATABASE_URL => {
+      expect(() => assertPreviewIsolation({
+        ...env, DATABASE_URL, PREVIEW_DATABASE_ID: databaseIdentity(DATABASE_URL), PRODUCTION_DATABASE_ID,
+      })).toThrow()
+    })
+    it('keeps the separate Preview endpoint pinned to its configured mode', () => {
+      const DATABASE_URL = pooled.replace('example', 'preview')
+      const preview = { ...env, DATABASE_URL, PREVIEW_DATABASE_ID: databaseIdentity(DATABASE_URL), PRODUCTION_DATABASE_ID }
+      expect(assertPreviewIsolation(preview)).toBe(preview.PREVIEW_DATABASE_ID)
+      expect(() => assertPreviewIsolation({ ...preview, DATABASE_URL: DATABASE_URL.replace('-pooler', '') })).toThrow()
+    })
+  }
+})

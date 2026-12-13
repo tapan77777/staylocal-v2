@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import TrailOverview from '@/components/treks/TrailOverview'
 import { trekWriteSchema } from '@/lib/treks/schema'
 import fixture from './fixtures/trek-system.json'
@@ -11,18 +11,28 @@ import { pricingOptionSchema, type PrivatePricing } from '@/lib/treks/schema'
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }), usePathname: () => '/treks' }))
 afterEach(cleanup)
 describe('route and itinerary selection', () => {
-  it('opens the corresponding day from an interactive verified waypoint', () => {
+  it('synchronizes route selection and itinerary disclosures by mouse and keyboard', () => {
     Element.prototype.scrollIntoView = () => {}
     const content = trekWriteSchema.parse(fixture).content
-    // Synthetic unit-test coordinates only, never a public route or fixture claim.
-    content.stages[0].latitude = 0; content.stages[0].longitude = 0
-    content.stages[1].latitude = .001; content.stages[1].longitude = .001
     render(<TrailOverview content={content} />)
-    fireEvent.click(screen.getByRole('button', { name: `Show day 2: ${content.stages[1].title}` }))
-    expect(screen.getByText(content.stages[1].description).closest('details')?.open).toBe(true)
-    expect(screen.getByText(content.stages[0].description).closest('details')?.open).toBe(false)
-    fireEvent.keyDown(screen.getByRole('button', { name: `Show day 1: ${content.stages[0].title}` }), { key: 'Enter' })
-    expect(screen.getByText(content.stages[0].description).closest('details')?.open).toBe(true)
+    const route = within(screen.getByRole('group', { name: /Route overview with/ }))
+    const days = route.getAllByRole('button')
+    expect(days).toHaveLength(content.stages.length)
+    const checkSelection = (selected: number) => {
+      content.stages.forEach((stage, i) => {
+        expect(days[i].getAttribute('aria-label')).toContain(`Day ${i + 1}: ${stage.title}`)
+        expect(days[i].getAttribute('aria-pressed')).toBe(String(i === selected))
+        const disclosure = screen.getByText(stage.description).closest('details')
+        expect(disclosure?.open).toBe(i === selected)
+      })
+    }
+    checkSelection(0)
+    fireEvent.click(days[1])
+    checkSelection(1)
+    fireEvent.keyDown(days[0], { key: 'Enter' })
+    checkSelection(0)
+    fireEvent.keyDown(days[0], { key: 'ArrowRight' })
+    checkSelection(1)
   })
   it('reopens a selected stage after the reader closes its native disclosure', () => {
     Element.prototype.scrollIntoView = () => {}
@@ -49,6 +59,18 @@ describe('enquiry-only Trek Builder setting', () => {
     expect(screen.getByRole('heading', { name: 'Enquire for pricing' })).toBeTruthy()
     expect((screen.getByRole('button', { name: 'Enquiries disabled in preview' }) as HTMLButtonElement).disabled).toBe(true)
     expect(screen.queryByRole('link', { name: /Enquire on WhatsApp/ })).toBeNull()
+  })
+})
+describe('Trek publication review', () => {
+  it('records review completion before the trek can be published', () => {
+    const input = trekWriteSchema.parse({ ...fixture, content: { ...fixture.content, fixture: false } })
+    render(<TrekBuilder initial={{ ...input, id: 10, packageId: 20, updatedAt: '2026-11-02T00:00:00.000Z' }} writeEnabled />)
+
+    fireEvent.click(screen.getByRole('button', { name: /FAQs & SEO/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Review complete' }))
+
+    expect((screen.getByRole('checkbox', { name: /I reviewed the route/ }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByRole('status').textContent).toContain('Review complete')
   })
 })
 describe('package option commercial confirmation', () => {

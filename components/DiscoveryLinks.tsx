@@ -1,12 +1,43 @@
+'use client'
 import Link from 'next/link'
 
-// Visible server-rendered navigation independent of the optional welcome dialog.
+// Visible navigation independent of the optional welcome dialog.
 export default function DiscoveryLinks() {
+  const links = [
+    { href: '/treks', label: 'Treks', sub: 'Himalayan trails' },
+    { href: '/tours', label: 'Tours', sub: 'Curated journeys' },
+    { href: '/trips', label: 'All trips', sub: 'Browse everything' },
+  ]
   return (
-    <nav aria-label="Explore journeys" style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap', gap: 10, padding: '24px 20px 12px' }}>
-      {[['/treks', 'Explore Treks'], ['/tours', 'Explore Tours'], ['/trips', 'All trips']].map(([href, label]) => (
-        <Link key={href} href={href} style={{ color: 'var(--green-dark)', background: 'var(--green-light)', border: '1px solid var(--border)', borderRadius: 999, padding: '12px 20px', fontSize: 13, fontWeight: 600, textDecoration: 'none' }}>{label} <span aria-hidden="true">↗</span></Link>
-      ))}
-    </nav>
+    <>
+      <style>{`
+        .disco-link { opacity: 1; transition: opacity .2s ease; }
+        .disco-link:hover { opacity: 0.6; }
+      `}</style>
+      <nav aria-label="Explore journeys" style={{
+        display: 'flex', justifyContent: 'center', flexWrap: 'wrap',
+        gap: '1px', padding: '32px 20px 20px',
+      }}>
+        {links.map(({ href, label, sub }, i) => (
+          <Link
+            key={href}
+            href={href}
+            className="disco-link"
+            style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center',
+              gap: 3, padding: '14px 32px', textDecoration: 'none',
+              borderRight: i < links.length - 1 ? '1px solid #e0ddd7' : 'none',
+            }}
+          >
+            <span style={{ fontSize: 15, fontWeight: 700, color: '#1a1a1a', letterSpacing: '-0.01em' }}>
+              {label}
+            </span>
+            <span style={{ fontSize: 11.5, color: '#8a8070', letterSpacing: '0.03em' }}>
+              {sub}
+            </span>
+          </Link>
+        ))}
+      </nav>
+    </>
   )
 }
