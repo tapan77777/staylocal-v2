@@ -46,6 +46,7 @@ describe('crawlable discovery architecture', () => {
     expect(html).not.toContain('What would you like to explore?')
     expect(html).not.toContain('<dialog')
     expect(html).not.toContain('hscroll')
+    expect(html.match(/href="https:\/\/wa.me\//g)).toHaveLength(1)
     expect((html.match(/<h1/g) ?? []).length).toBe(1)
     expect(html.replace(/<[^>]+>/g, '')).toContain('Go beyond the ordinary.')
   })
@@ -70,6 +71,14 @@ describe('crawlable discovery architecture', () => {
     expect(html).not.toContain('98,765')
     expect(html).not.toContain('/trip/ridge')
     expect(html).not.toContain('/trip/dive')
+  })
+  it('mixes published categories even when the newest trips share a category', async () => {
+    mocks.catalogue.mockResolvedValue(['Trek', 'Trek', 'Trek', 'Island'].map((category, i) => ({
+      ...snapshots[0], category, productKind: null, slug: `trip-${i}`, publicPath: `/trip/trip-${i}`,
+    })))
+    const html = renderToStaticMarkup(await Home())
+    expect(html).toContain('href="/trip/trip-3"')
+    expect(html).not.toContain('href="/trip/trip-2"')
   })
   it('omits featured cards when no inventory is published', async () => {
     mocks.catalogue.mockResolvedValue([])

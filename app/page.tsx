@@ -57,8 +57,16 @@ function Icon({ name }: { name: keyof typeof paths }) {
 
 export default async function Home() {
   const trips = await getPublicCatalogue()
-  const picks = [trips.find(t => t.productKind === 'TREK'), trips.find(t => !t.productKind || t.productKind === 'TOUR'), trips.find(t => t.productKind === 'ACTIVITY')]
-  const featured = Array.from(new Set([...picks, ...trips])).filter(t => t !== undefined).slice(0, 3)
+  // Prefer one of each kind, then distinct legacy categories, then newest remaining trips.
+  const kinds = new Map<string, typeof trips[number]>()
+  const styles = new Map<string, typeof trips[number]>()
+  for (const trip of trips) {
+    const style = trip.category.trim().toLowerCase()
+    const kind = trip.productKind ?? (style === 'trek' ? 'TREK' : 'TOUR')
+    if (!kinds.has(kind)) kinds.set(kind, trip)
+    if (style && !styles.has(style)) styles.set(style, trip)
+  }
+  const featured = [...new Set([...kinds.values(), ...styles.values(), ...trips])].slice(0, 3)
   const regions = new Set(trips.map(t => regionOf(t.location, t.category)).filter(Boolean))
   const chat = waLink('Hi StayLocal! I’d like help planning a trip.')
   const wordmark = <Link className={s.brand} href="/" aria-label="StayLocal home">Stay<span>Local</span></Link>
@@ -126,13 +134,12 @@ export default async function Home() {
           <Link href="/about">About</Link><Link href="/contact">Contact</Link>
           <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cancellation">Cancellations</Link>
         </nav>
-        <a className={s.desktopChat} href={chat}>WhatsApp <Icon name="up" /></a>
+        <nav className={s.bottom} aria-label="Quick links">
+          {([['Home', '#home'], ['Explore', '#explore'], ['Plan Trip', '#enquiry'], ['Chat', chat]] as const).map(([label, href]) =>
+            <a href={href} key={label}><Icon name={label} />{label === 'Chat' ? <><span>Chat</span><span>WhatsApp</span></> : label}</a>
+          )}
+        </nav>
       </footer>
-      <nav className={s.bottom} aria-label="Mobile">
-        {([['Home', '#home'], ['Explore', '#explore'], ['Plan Trip', '#enquiry'], ['Chat', chat]] as const).map(([label, href]) =>
-          <a href={href} key={label}><Icon name={label} />{label}</a>
-        )}
-      </nav>
       <PlannerSheet destinations={Array.from(regions, key => ({ key, label: key }))} />
     </div>
   )

@@ -14,12 +14,12 @@
 .home header { min-height: 66px; }
 .brand { font: 700 1.6rem/1.35 var(--font-serif), serif; letter-spacing: -.045em; }
 .brand span { color: var(--green-dark); }
-.home header nav, .plan, .desktopChat { display: none; }
-.mobileLink, .primary, .heading a, .plan, .desktopChat {
+.home header nav, .plan { display: none; }
+.mobileLink, .primary, .heading a, .plan {
   align-items: center; gap: 10px; font-weight: 600; font-size: .92rem; min-height: 44px;
 }
 .mobileLink, .primary, .heading a { display: inline-flex; }
-.mobileLink svg, .heading svg, .plan svg, .desktopChat svg { width: 17px; }
+.mobileLink svg, .heading svg, .plan svg svg { width: 17px; }
 .hero, .category, .photo { position: relative; isolation: isolate; overflow: hidden; }
 .home img { object-fit: cover; z-index: -2; }
 .hero, .category { background: var(--green-darker); color: white; }
@@ -72,9 +72,10 @@
 .home footer { padding-block: 32px; flex-wrap: wrap; }
 .home footer nav { display: flex; gap: 0 18px; flex-wrap: wrap; font-size: .89rem; }
 .home nav a { display: inline-flex; align-items: center; min-height: 44px; }
-.bottom {
+.bottom span:last-of-type { display: none; }
+.home .bottom {
   position: fixed; z-index: 30; bottom: 0; inset-inline: 0; min-height: var(--bar);
-  padding-bottom: env(safe-area-inset-bottom); display: grid; grid-template-columns: repeat(4,1fr);
+  padding-bottom: env(safe-area-inset-bottom); gap: 0; display: grid; grid-template-columns: repeat(4,1fr);
   background: white; border-top: 1px solid var(--border);
 }
 .bottom a { flex-direction: column; justify-content: center; gap: 4px; font-size: .78rem; font-weight: 600; }
@@ -82,10 +83,13 @@
 .home .bottom a:focus-visible { outline-offset: -4px; }
 @media (min-width: 800px) {
   .home { --bar: 0px; }
-  .bottom, .mobileLink { display: none; }
+  .mobileLink, .home .bottom a:not(:last-child), .bottom span:first-of-type { display: none; }
+  .home .bottom { display: flex; position: static; padding: 0; background: none; border: 0; }
+  .home .bottom a { flex-direction: row; gap: 8px; font-size: .92rem; }
+  .bottom span:last-of-type { display: inline; }
   .home header { min-height: 80px; }
   .home header nav { display: flex; gap: clamp(20px, 3vw, 44px); font-weight: 500; }
-  .plan, .desktopChat { display: inline-flex; }
+  .plan { display: inline-flex; }
   .plan { background: var(--green-dark); color: white; }
   .hero { min-height: clamp(485px, 65svh, 730px); align-items: center; padding-block: 70px; }
   .hero::before { background: linear-gradient(90deg, #041c17cf, #0619177a 45%, #0318170a 88%); }

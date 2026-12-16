@@ -112,7 +112,9 @@ export default function EnquiryForm({ trips }: Props) {
           </button>
         </div>
 
-        <form
+        {trips.length === 0 ? (
+          <Link href="/contact" style={{ fontWeight: 600, textDecoration: 'underline' }}>Talk to our team about your trip →</Link>
+        ) : <form
           onSubmit={submit}
           style={{
             background: '#fff',
@@ -223,7 +225,7 @@ export default function EnquiryForm({ trips }: Props) {
             <Link href="/privacy" style={{ color: 'var(--text-secondary)' }}>Privacy Policy</Link>. We only
             use your details to respond to this enquiry.
           </p>
-        </form>
+        </form>}
       </div>
 
       <style>{`
