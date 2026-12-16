@@ -280,7 +280,7 @@ export default function ActivityDetail({
       </div>
 
       {/* Mobile sticky CTA bar */}
-      <div className={a.mobileBar}>
+      <div data-booking-bar className={a.mobileBar}>
         <div>
           <small>Standalone activity</small>
           <strong>

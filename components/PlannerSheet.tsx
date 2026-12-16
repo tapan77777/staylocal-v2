@@ -12,10 +12,10 @@ interface Props {
 }
 
 const TRAVELLERS = [
-  { key: 'couple', label: 'Couple', icon: '💑' },
-  { key: 'family', label: 'Family', icon: '👨‍👩‍👧' },
-  { key: 'friends', label: 'Friends', icon: '🧑‍🤝‍🧑' },
-  { key: 'solo', label: 'Solo', icon: '🧘' },
+  { key: 'couple', label: 'Couple' },
+  { key: 'family', label: 'Family' },
+  { key: 'friends', label: 'Friends' },
+  { key: 'solo', label: 'Solo' },
 ]
 
 const DURATIONS = [
@@ -207,7 +207,6 @@ export default function PlannerSheet({ destinations }: Props) {
                       fontFamily: 'inherit',
                     }}
                   >
-                    <span aria-hidden>{t.icon}</span>
                     {t.label}
                   </button>
                 )

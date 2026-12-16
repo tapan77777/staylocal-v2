@@ -181,3 +181,22 @@ body {
   .kenburns { animation: none; }
   .hero-rise > * { opacity: 1; }
 }
+
+/* Reserve space only on routes where the customer navigation is mounted. */
+@media (width < 768px) {
+  html:has([data-travel-nav]) {
+    --travel-nav: calc(70px + env(safe-area-inset-bottom));
+    --travel-header: calc(64px + env(safe-area-inset-top));
+    scroll-padding-block: var(--travel-header) calc(var(--travel-nav) + var(--booking-space, 0px) + 12px);
+  }
+  html:has([data-travel-nav]):has([data-booking-bar]) { --booking-space: 86px; }
+  body:has([data-travel-nav]) {
+    padding-bottom: calc(var(--travel-nav) + var(--booking-space, 0px));
+  }
+  body:has([data-travel-nav]) [data-booking-bar] {
+    bottom: var(--travel-nav);
+    padding-bottom: 12px;
+  }
+  [data-booking-bar] a[href^="https://wa.me/"], [data-footer-chat] { display: none !important; }
+  [data-site-header] { padding-top: env(safe-area-inset-top); }
+}

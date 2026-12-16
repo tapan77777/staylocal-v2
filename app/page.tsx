@@ -32,8 +32,8 @@ function regionOf(location: string, category: string): string {
 
 
 const categories = [
-  { title: 'Treks', href: '/treks', photo: '/images/mountain-trail.jpg', text: 'Mountain trails and summit days' },
-  { title: 'Tours', href: '/tours', photo: '/images/island-shore.jpg', text: 'Slow journeys and local stays' },
+  { title: 'Treks', href: '/treks', photo: '/images/mountain-trail.jpg', text: 'High mountain trails' },
+  { title: 'Tours', href: '/tours', photo: '/images/island-shore.jpg', text: 'Local stays and escapes' },
   { title: 'Adventures', href: '/adventures', photo: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=960&q=80', text: 'From river rapids to coral reefs' },
 ]
 const reasons = [
@@ -43,10 +43,8 @@ const reasons = [
   ['Human support', 'Talk to our team directly, from your first question to departure day.'],
 ]
 const paths = {
-  Home: 'M3 10 12 3l9 7v11h-6v-7H9v7H3z',
-  Explore: 'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0M16 8l-2.5 5.5L8 16l2.5-5.5z',
-  'Plan Trip': 'M3 6h18v15H3zM7 3v5m10-5v5M3 11h18m-12 5 2 2 4-4',
-  Chat: 'M4 17a9 9 0 1 1 4 3l-5 1zM8 12h.2m3.7 0h.2m3.7 0h.2',
+  peaks: 'M1 18 9 5l5 8 3-5 6 10M6 18h12',
+  search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
   arrow: 'M4 12h16m-7-7 7 7-7 7',
   up: 'M5 19 19 5M6 5h13v13',
   check: 'M4 12l5 5L20 6',
@@ -69,59 +67,65 @@ export default async function Home() {
   const featured = [...new Set([...kinds.values(), ...styles.values(), ...trips])].slice(0, 3)
   const regions = new Set(trips.map(t => regionOf(t.location, t.category)).filter(Boolean))
   const chat = waLink('Hi StayLocal! I’d like help planning a trip.')
-  const wordmark = <Link className={s.brand} href="/" aria-label="StayLocal home">Stay<span>Local</span></Link>
+  const wordmark = <a className={s.brand} href="#home" aria-label="StayLocal home"><Icon name="peaks" />Stay<span>Local</span></a>
   return (
     <div className={s.home} id="home">
       <a className={s.skip} href="#main-content">Skip to content</a>
-      <header className={s.wrap}>
+      <header><div className={s.wrap}>
         {wordmark}
         <nav aria-label="Main">
           {categories.map(c => <Link key={c.href} href={c.href}>{c.title}</Link>)}
           <Link href="/about">About us</Link>
         </nav>
         <a className={s.plan} href="#enquiry">Plan a trip <Icon name="up" /></a>
-        <Link className={s.mobileLink} href="/trips">All trips <Icon name="arrow" /></Link>
-      </header>
+        <Link className={s.mobileLink} href="/trips"><Icon name="search" />Find trips</Link>
+      </div></header>
       <main id="main-content">
-        <section className={s.hero}>
-          <Image src="/images/himalayan-peaks.jpg" alt="" fill sizes="100vw" preload />
-          <div className={s.wrap}>
-            <h1>Go beyond<br /> the <em>ordinary.</em></h1>
-            <p>Explore India with people who know the places and take the time to know you.</p>
+        <section className={s.hero} aria-labelledby="intro">
+          <Image src="/images/himalayan-peaks.jpg" alt="" fill sizes="(min-width: 1300px) 1232px, 100vw" preload />
+          <div>
+            <h1 id="intro">Go beyond<br /> the <em>ordinary.</em></h1>
+            <p>See India through local eyes, with a trip planned around you.</p>
             <a className={s.primary} href="#explore">Explore experiences <Icon name="arrow" /></a>
           </div>
         </section>
         <section id="explore" className={s.wrap}>
-          <div className={s.heading} id="destinations"><h2>Choose your way to travel</h2></div>
-          <div className={s.grid}>
+          <div className={s.heading} id="destinations"><h2>How will you explore?</h2></div>
+          <div className={s.categories}>
             {categories.map(c => (
               <Link className={s.category} key={c.href} href={c.href}>
-                <Image src={c.photo} alt="" fill sizes="(min-width: 800px) 33vw, 100vw" />
+                <Image src={c.photo} alt="" fill sizes={c.title === 'Adventures' ? '(min-width: 768px) 48vw, 100vw' : '50vw'} />
                 <div><h3>{c.title}</h3><p>{c.text}</p></div><Icon name="up" />
               </Link>
             ))}
           </div>
         </section>
         {featured.length > 0 && <section className={s.wrap}>
-          <div className={s.heading}><h2>Featured experiences</h2><Link href="/trips">View all <Icon name="arrow" /></Link></div>
-          <div className={s.grid}>
+          <div className={s.heading}><h2>Trips to inspire you</h2><Link href="/trips">View all <Icon name="arrow" /></Link></div>
+          <div className={s.picks}>
             {featured.map(t => {
               const src = t.image || categories[t.productKind === 'TREK' ? 0 : t.productKind === 'ACTIVITY' ? 2 : 1].photo
               return <Link key={t.slug} className={s.card} href={t.publicPath}>
-                <div className={s.photo}><Image src={src} alt="" fill sizes="(min-width: 800px) 33vw, 100vw" unoptimized={!src.startsWith('/') && !src.startsWith('https://images.unsplash.com/')} /></div>
+                <div className={s.photo}><Image src={src} alt="" fill sizes="(min-width: 768px) 32vw, 112px" unoptimized={!src.startsWith('/') && !src.startsWith('https://images.unsplash.com/')} /></div>
                 <div className={s.info}>
-                  <p>{[t.location, t.durationRange || t.duration].filter(Boolean).join(' · ')}</p>
+                  <p>{t.durationRange || t.duration}</p>
                   <h3>{t.title}</h3>
-                  <div>{t.enquiryOnly || t.priceOnRequest || !(t.price > 0) ? 'Ask for pricing' : <>From <strong>₹{t.price.toLocaleString('en-IN')}</strong> per person</>}<Icon name="arrow" /></div>
+                  <p className={s.place}>{t.location}</p>
+                  <div>{t.enquiryOnly || t.priceOnRequest || !(t.price > 0) ? 'Ask for pricing' : <>From <strong>₹{t.price.toLocaleString('en-IN')}</strong> per person</>}</div>
                 </div>
+                <Icon name="arrow" />
               </Link>
             })}
           </div>
         </section>}
         <section className={s.why}>
           <div className={s.wrap}>
-            <h2>Why StayLocal?</h2>
-            <div>{reasons.map(([title, text]) => <div key={title}><Icon name="check" /><h3>{title}</h3><p>{text}</p></div>)}</div>
+            <div className={s.story}>
+              <h2>Why StayLocal?</h2>
+              <p>Founded by Tapan Naik, StayLocal plans private and small-group journeys across India.</p>
+              <Link href="/about">Meet StayLocal <Icon name="arrow" /></Link>
+            </div>
+            <div className={s.reasons}>{reasons.map(([title, text]) => <div key={title}><Icon name="check" /><h3>{title}</h3><p>{text}</p></div>)}</div>
           </div>
         </section>
         <div id="how-it-works">
@@ -134,11 +138,7 @@ export default async function Home() {
           <Link href="/about">About</Link><Link href="/contact">Contact</Link>
           <Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cancellation">Cancellations</Link>
         </nav>
-        <nav className={s.bottom} aria-label="Quick links">
-          {([['Home', '#home'], ['Explore', '#explore'], ['Plan Trip', '#enquiry'], ['Chat', chat]] as const).map(([label, href]) =>
-            <a href={href} key={label}><Icon name={label} />{label === 'Chat' ? <><span>Chat</span><span>WhatsApp</span></> : label}</a>
-          )}
-        </nav>
+        <a className={s.desktopChat} href={chat}>WhatsApp <Icon name="up" /></a>
       </footer>
       <PlannerSheet destinations={Array.from(regions, key => ({ key, label: key }))} />
     </div>

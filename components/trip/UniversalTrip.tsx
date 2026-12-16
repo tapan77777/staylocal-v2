@@ -87,7 +87,7 @@ export default function UniversalTrip({ trip, config, initialQuotes, preview = f
       </aside>
       <TripContent trip={trip} stays={current.offer.stays} itinerary={current.pkg.itinerary} included={selectedInclusions.length ? selectedInclusions : parseList<string>(trip.included)} excluded={selectedExclusions.length ? selectedExclusions : parseList<string>(trip.notIncluded)} notes={current.pkg.notes} />
     </div>
-    {!preview && <div className={s.sticky}><span><small>Total estimate</small><br /><strong>{!validPeople ? 'Choose travellers' : busy ? 'Updating…' : quote?.total != null ? formatInr(quote.total) : 'Price on request'}</strong></span><button disabled={busy || !quote || !validPeople} onClick={() => setModal(true)}>Enquire</button></div>}
+    {!preview && <div data-booking-bar className={s.sticky}><span><small>Total estimate</small><br /><strong>{!validPeople ? 'Choose travellers' : busy ? 'Updating…' : quote?.total != null ? formatInr(quote.total) : 'Price on request'}</strong></span><button disabled={busy || !quote || !validPeople} onClick={() => setModal(true)}>Enquire</button></div>}
     {modal && quote && <BookingModal tripSlug={trip.slug} tripTitle={trip.title} packageId={current.pkg.id} packageLabel={current.pkg.label} estimatedPrice={quote.total} initialPeople={people} priceOnRequest={current.pkg.priceOnRequest} universalSelection={{ packageSlug: current.pkg.slug, promoCode }} onClose={() => setModal(false)} />}
   </main>
 }

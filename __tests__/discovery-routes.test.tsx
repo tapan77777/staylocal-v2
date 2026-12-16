@@ -83,7 +83,7 @@ describe('crawlable discovery architecture', () => {
   it('omits featured cards when no inventory is published', async () => {
     mocks.catalogue.mockResolvedValue([])
     const html = renderToStaticMarkup(await Home())
-    expect(html).not.toContain('Featured experiences')
+    expect(html).not.toContain('Trips to inspire you')
     expect(html).not.toContain('href="/trip/')
     expect(html).toContain('href="/adventures"')
   })

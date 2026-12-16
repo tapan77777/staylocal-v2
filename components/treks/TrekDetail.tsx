@@ -514,7 +514,7 @@ export default function TrekDetail({
       </div>
 
       {/* Mobile sticky bottom bar */}
-      <div className={s.mobileEnquiry} data-mobile-bar>
+      <div className={s.mobileEnquiry} data-mobile-bar data-booking-bar>
         <div>
           {!c.enquiryOnly && <small>Starting / person</small>}
           <strong>

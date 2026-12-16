@@ -1,7 +1,10 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Playfair_Display, DM_Sans } from 'next/font/google'
 import { brand } from '@/lib/config'
+import MobileNavigation from '@/components/MobileNavigation'
 import './globals.css'
+
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' }
 
 const playfair = Playfair_Display({
   subsets: ['latin'],
@@ -54,7 +57,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${playfair.variable} ${dmSans.variable}`}>
-      <body>{children}</body>
+      <body>{children}<MobileNavigation /></body>
     </html>
   )
 }

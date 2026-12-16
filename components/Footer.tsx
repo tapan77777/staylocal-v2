@@ -69,7 +69,7 @@ export default function Footer() {
               {brand.description}
             </p>
             <a
-              href={waLink()}
+              data-footer-chat href={waLink()}
               target="_blank"
               rel="noopener noreferrer"
               style={{

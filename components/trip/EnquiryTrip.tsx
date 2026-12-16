@@ -456,16 +456,15 @@ function LegacyView({ trip }: Props) {
 function StickyCta({ totalLabel, onEnquire, waMsg }: { totalLabel: string; onEnquire: () => void; waMsg: string }) {
   return (
     <div
-      className="md:hidden"
+      data-booking-bar className="flex md:hidden"
       style={{
         position: 'fixed',
-        bottom: 0,
+        bottom: 'var(--travel-nav, 0px)',
         left: 0,
         right: 0,
         background: '#fff',
         borderTop: '1px solid var(--border)',
         padding: '10px 16px',
-        display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: 10,
