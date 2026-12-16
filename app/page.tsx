@@ -32,8 +32,8 @@ function regionOf(location: string, category: string): string {
 
 
 const categories = [
-  { title: 'Treks', href: '/treks', photo: '/images/mountain-trail.jpg', text: 'High mountain trails' },
-  { title: 'Tours', href: '/tours', photo: '/images/island-shore.jpg', text: 'Local stays and escapes' },
+  { title: 'Treks', href: '/treks', photo: '/images/mountain-trail.jpg', text: 'Mountain trails' },
+  { title: 'Tours', href: '/tours', photo: '/images/island-shore.jpg', text: 'Local escapes' },
   { title: 'Adventures', href: '/adventures', photo: 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=960&q=80', text: 'From river rapids to coral reefs' },
 ]
 const reasons = [

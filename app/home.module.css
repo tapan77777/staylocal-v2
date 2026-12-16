@@ -104,7 +104,7 @@
 @media (width < 360px) {
   .card { gap: 9px; }
   .card > svg { display: none; }
-  .category:not(:last-child) p { display: none; }
+  .category:not(:last-child) p { font-size: .77rem; }
   .heading h2 { font-size: 1.37rem; }
 }
 @media (width >= 768px) {

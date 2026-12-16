@@ -94,7 +94,7 @@ export default function EnquiryForm({ trips }: Props) {
           maxWidth: 1100,
           margin: '0 auto',
           display: 'grid',
-          gap: 36,
+          gap: 22,
           gridTemplateColumns: 'minmax(0, 1fr)',
           alignItems: 'start',
         }}
@@ -108,7 +108,7 @@ export default function EnquiryForm({ trips }: Props) {
           <p style={{ marginTop: 12 }}>Nothing is booked until you confirm.</p>
           <button type="button" aria-haspopup="dialog" style={{ minHeight: 48, color: 'var(--green-dark)', textDecoration: 'underline', cursor: 'pointer' }}
             onClick={() => window.dispatchEvent(new CustomEvent('planner:open'))}>
-            Still deciding? Find a trip
+            Help me narrow it down
           </button>
         </div>
 
@@ -149,7 +149,7 @@ export default function EnquiryForm({ trips }: Props) {
             />
           </label>
           <label style={labelStyle}>
-            Email <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>(optional)</span>
+            Email (optional)
             <input
               type="email" autoComplete="email"
               placeholder="For written confirmation"
@@ -239,7 +239,7 @@ export default function EnquiryForm({ trips }: Props) {
 
 const sectionStyle: React.CSSProperties = {
   background: 'linear-gradient(180deg, var(--bg) 0%, #F3EEE3 100%)',
-  padding: 'clamp(56px, 9vh, 96px) 20px',
+  padding: 'clamp(30px, 6svh, 76px) 20px',
 }
 
 const inputStyle: React.CSSProperties = {

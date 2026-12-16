@@ -85,8 +85,11 @@ export default function TripsBrowser({ trips, categories, initial }: Props) {
     if (filters.price) params.set('price', filters.price)
     if (filters.sort && filters.sort !== 'newest') params.set('sort', filters.sort)
     const qs = params.toString()
+    const next = qs ? `${pathname}?${qs}` : pathname
+    // A redundant replace on mount can interrupt a tap away from the results.
+    if (next === window.location.pathname + window.location.search) return
     startTransition(() => {
-      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+      router.replace(next, { scroll: false })
     })
   }, [filters, pathname, router])
 
