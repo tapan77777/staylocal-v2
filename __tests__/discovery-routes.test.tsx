@@ -19,7 +19,7 @@ import sitemap, { dynamic } from '@/app/sitemap'
 beforeEach(() => {
   mocks.trips.mockReset().mockResolvedValue([])
   mocks.experiences.mockReset().mockResolvedValue([])
-  mocks.catalogue.mockReset().mockResolvedValue(snapshots)
+  mocks.catalogue.mockReset().mockResolvedValue(snapshots.map(t => ({ ...t, publicPath: `/trip/${t.slug}` })))
 })
 describe('crawlable discovery architecture', () => {
   it('uses the requested branding, live origin and inherited homepage sharing preview', () => {
@@ -36,20 +36,18 @@ describe('crawlable discovery architecture', () => {
     expect(readFileSync(new URL('../app/icon.svg', import.meta.url), 'utf8')).toContain('<title>StayLocal Trips</title>')
     expect(existsSync(new URL('../app/favicon.ico', import.meta.url))).toBe(false)
   })
-  it('renders both homepage choices and founder story with original storytelling, direct category links and no broken experience cards', async () => {
+  it('offers immediate discovery and planning without a welcome dialog', async () => {
     const html = renderToStaticMarkup(await Home())
-    expect(html).toContain('href="/treks"')
-    expect(html).toContain('href="/tours"')
-    expect(html).toContain('Tapan Naik')
-    expect(html).toContain('taken the local bus')
+    for (const href of ['/treks', '/tours', '/adventures', '#explore', '#enquiry', '#home']) {
+      expect(html).toContain(`href="${href}"`)
+    }
     expect(html).toContain('id="enquiry"')
-    for (const old of ['/trip/billing', '/trip/rishikesh', '/trip/simlipal', '/trip/jibhi-waterfalls']) expect(html).not.toContain(old)
-    expect(html).toContain('Hand-picked trips, ready to go')
-    expect(html).toContain('From first click to departure day')
-    expect(html).toContain('What would you like to explore?')
-    expect(html).toContain('<dialog')
-    expect(html).not.toMatch(/<dialog[^>]* open/)
+    expect(html).toContain('Why StayLocal?')
+    expect(html).not.toContain('What would you like to explore?')
+    expect(html).not.toContain('<dialog')
+    expect(html).not.toContain('hscroll')
     expect((html.match(/<h1/g) ?? []).length).toBe(1)
+    expect(html.replace(/<[^>]+>/g, '')).toContain('Go beyond the ordinary.')
   })
   it('keeps existing package URLs and labels related trekking holidays honestly', async () => {
     const html = renderToStaticMarkup(await DiscoveryLanding({ kind: 'treks' }))
@@ -60,13 +58,25 @@ describe('crawlable discovery architecture', () => {
     expect(tours).toContain('href="/trip/andaman"')
     expect(tours).toContain('href="/trip/darjeeling"')
   })
-  it('retains the original founder cards only for published package destinations', async () => {
-    mocks.experiences.mockResolvedValue([{ id: 1, slug: 'jibhi', title: 'Jibhi Valley', location: 'Himachal Pradesh', category: 'Mountains', description: '', visited: true }])
+  it('uses catalogue routes and keeps enquiry-only prices private', async () => {
+    const routes = ['/treks/ridge', '/trip/valley', '/adventures/dive']
+    mocks.catalogue.mockResolvedValue(routes.map((publicPath, i) => ({
+      ...snapshots[0], publicPath, slug: publicPath.split('/')[2],
+      productKind: ['TREK', null, 'ACTIVITY'][i], price: 98765, enquiryOnly: true,
+    })))
     const html = renderToStaticMarkup(await Home())
-    expect(html).toContain('Jibhi Valley')
-    expect(html).toContain('Been there')
-    expect(mocks.experiences).toHaveBeenCalledWith({ where: { status: 'published', slug: { in: snapshots.map(t => t.slug) } }, orderBy: { createdAt: 'desc' } })
-    for (const slug of ['billing', 'rishikesh', 'simlipal', 'jibhi-waterfalls']) expect(html).not.toContain(`href="/trip/${slug}"`)
+    for (const route of routes) expect(html).toContain(`href="${route}"`)
+    expect(html).toContain('Ask for pricing')
+    expect(html).not.toContain('98,765')
+    expect(html).not.toContain('/trip/ridge')
+    expect(html).not.toContain('/trip/dive')
+  })
+  it('omits featured cards when no inventory is published', async () => {
+    mocks.catalogue.mockResolvedValue([])
+    const html = renderToStaticMarkup(await Home())
+    expect(html).not.toContain('Featured experiences')
+    expect(html).not.toContain('href="/trip/')
+    expect(html).toContain('href="/adventures"')
   })
   it('lists explicit trek categories in the primary trek section only', async () => {
     mocks.catalogue.mockResolvedValue([{ ...snapshots[0], category: 'Trek', productKind: 'TREK', slug: 'actual-trek' }])

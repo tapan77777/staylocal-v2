@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
-import { brand, waLink } from '@/lib/config'
+import { brand } from '@/lib/config'
 
 interface Trip {
   slug: string
@@ -44,11 +44,8 @@ export default function EnquiryForm({ trips }: Props) {
   }
 
   if (submitted) {
-    const waMsg = form.tripSlug
-      ? `Hi StayLocal! I just enquired about ${trips.find(t => t.slug === form.tripSlug)?.title || 'a trip'}. My name is ${form.name}.`
-      : `Hi StayLocal! I just submitted an enquiry. My name is ${form.name}.`
     return (
-      <section id="enquiry" style={sectionStyle}>
+      <section id="enquiry" role="status" style={sectionStyle}>
         <div
           style={{
             maxWidth: 540,
@@ -85,24 +82,6 @@ export default function EnquiryForm({ trips }: Props) {
             A real person from our team will reply {brand.responseTime} on WhatsApp with availability,
             final quote, and next steps. This is an enquiry — nothing is booked yet.
           </p>
-          <a
-            href={waLink(waMsg)}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'inline-block',
-              background: 'var(--green)',
-              color: '#fff',
-              padding: '13px 24px',
-              borderRadius: 999,
-              textDecoration: 'none',
-              fontWeight: 600,
-              fontSize: 14,
-              boxShadow: '0 10px 24px -10px rgba(29,158,117,0.6)',
-            }}
-          >
-            Message us on WhatsApp
-          </a>
         </div>
       </section>
     )
@@ -122,57 +101,15 @@ export default function EnquiryForm({ trips }: Props) {
         className="enquiry-grid"
       >
         <div style={{ maxWidth: 460 }}>
-          <p className="eyebrow" style={{ marginBottom: 10 }}>Final call</p>
-          <h2 className="section-title">Ready to plan a trip?</h2>
-          <p
-            style={{
-              color: 'var(--text-secondary)',
-              fontSize: 'clamp(14px, 1.4vw, 16px)',
-              lineHeight: 1.65,
-              marginTop: 12,
-            }}
-          >
-            No spam, no account, no commitment. A real person replies {brand.responseTime} on
-            WhatsApp — usually with questions, options, and an honest quote.
+          <h2 className="section-title">Let’s plan your trip</h2>
+          <p style={{ marginTop: 16, lineHeight: 1.7 }}>
+            Tell us where you’d like to go and who’s coming. We’ll reply on WhatsApp {brand.responseTime} with a personal itinerary and quote.
           </p>
-
-          <ul
-            style={{
-              marginTop: 20,
-              padding: 0,
-              listStyle: 'none',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 10,
-            }}
-          >
-            {[
-              'Takes under a minute',
-              'Written confirmation before anything is booked',
-              'Transparent pricing — inclusions, exclusions, and taxes',
-            ].map(line => (
-              <li key={line} style={{ fontSize: 14, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span
-                  style={{
-                    width: 20,
-                    height: 20,
-                    borderRadius: 999,
-                    background: 'var(--green-light)',
-                    color: 'var(--green)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 12,
-                    fontWeight: 700,
-                    flexShrink: 0,
-                  }}
-                >
-                  ✓
-                </span>
-                {line}
-              </li>
-            ))}
-          </ul>
+          <p style={{ marginTop: 12 }}>Nothing is booked until you confirm.</p>
+          <button type="button" aria-haspopup="dialog" style={{ minHeight: 48, color: 'var(--green-dark)', textDecoration: 'underline', cursor: 'pointer' }}
+            onClick={() => window.dispatchEvent(new CustomEvent('planner:open'))}>
+            Still deciding? Find a trip
+          </button>
         </div>
 
         <form
@@ -192,7 +129,7 @@ export default function EnquiryForm({ trips }: Props) {
             Full name
             <input
               required
-              placeholder="e.g. Priya Sharma"
+              autoComplete="name" placeholder="e.g. Priya Sharma"
               value={form.name}
               onChange={e => set('name', e.target.value)}
               style={inputStyle}
@@ -202,7 +139,7 @@ export default function EnquiryForm({ trips }: Props) {
             Phone / WhatsApp number
             <input
               required
-              inputMode="tel"
+              type="tel" autoComplete="tel"
               placeholder="e.g. 98765 43210"
               value={form.phone}
               onChange={e => set('phone', e.target.value)}
@@ -210,9 +147,9 @@ export default function EnquiryForm({ trips }: Props) {
             />
           </label>
           <label style={labelStyle}>
-            Email <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(optional)</span>
+            Email <span style={{ fontWeight: 400, color: 'var(--text-secondary)' }}>(optional)</span>
             <input
-              type="email"
+              type="email" autoComplete="email"
               placeholder="For written confirmation"
               value={form.email}
               onChange={e => set('email', e.target.value)}
@@ -257,7 +194,7 @@ export default function EnquiryForm({ trips }: Props) {
           </div>
 
           {error && (
-            <p style={{ fontSize: 13, color: '#b91c1c', background: '#fef2f2', padding: '10px 12px', borderRadius: 10 }}>
+            <p role="alert" style={{ fontSize: 13, color: '#b91c1c', background: '#fef2f2', padding: '10px 12px', borderRadius: 10 }}>
               {error}
             </p>
           )}
@@ -266,7 +203,7 @@ export default function EnquiryForm({ trips }: Props) {
             type="submit"
             disabled={loading}
             style={{
-              background: 'var(--green)',
+              background: 'var(--green-dark)',
               color: '#fff',
               border: 'none',
               borderRadius: 999,
@@ -279,29 +216,9 @@ export default function EnquiryForm({ trips }: Props) {
               fontFamily: 'inherit',
             }}
           >
-            {loading ? 'Sending…' : 'Submit enquiry →'}
+            {loading ? 'Sending…' : 'Request my trip plan →'}
           </button>
-          <a
-            href={waLink('Hi StayLocal! I would like to plan a trip.')}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: 8,
-              border: '1.5px solid var(--green)',
-              color: 'var(--green)',
-              borderRadius: 999,
-              padding: '12px',
-              fontSize: 14,
-              fontWeight: 600,
-              textDecoration: 'none',
-            }}
-          >
-            Or WhatsApp us directly
-          </a>
-          <p style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', lineHeight: 1.5 }}>
+          <p style={{ fontSize: 13, color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.5 }}>
             By submitting you agree to our{' '}
             <Link href="/privacy" style={{ color: 'var(--text-secondary)' }}>Privacy Policy</Link>. We only
             use your details to respond to this enquiry.
@@ -327,8 +244,8 @@ const inputStyle: React.CSSProperties = {
   padding: '12px 14px',
   borderRadius: 12,
   border: '1.5px solid var(--border)',
-  fontSize: 14,
-  outline: 'none',
+  fontSize: 16,
+  minWidth: 0,
   fontFamily: 'inherit',
   width: '100%',
   background: '#fff',
@@ -336,6 +253,7 @@ const inputStyle: React.CSSProperties = {
 }
 
 const labelStyle: React.CSSProperties = {
+  minWidth: 0,
   fontSize: 12,
   fontWeight: 600,
   color: 'var(--text-secondary)',
