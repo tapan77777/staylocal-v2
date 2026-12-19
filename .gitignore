@@ -37,7 +37,7 @@ yarn-error.log*
 /docs/codebase-handbook/
 /docs/trek_page_implementation/
 /docs/adventure_and_feedback_implementation/
-
+/docs/feedback_ugc_implementation
 # vercel
 .vercel
 
