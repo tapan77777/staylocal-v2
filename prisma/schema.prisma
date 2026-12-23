@@ -51,6 +51,8 @@ model Trip {
   activityContent   ActivityContent?
   activitySessions  ActivitySession[]
   activityEnquiries ActivityEnquiry[]
+  feedbackInvites   FeedbackInvite[]
+  feedbacks         TripFeedback[]
 }
 
 // Additive opt-in configuration. Existing Trip/TripPackage scalar columns stay intact.
@@ -120,6 +122,8 @@ model Booking {
   createdAt       DateTime         @default(now())
   trekEnquiry     TrekEnquiry?
   activityEnquiry ActivityEnquiry?
+  feedbackInvite  FeedbackInvite?
+  feedback        TripFeedback?
 }
 
 // Sidecar classification: absent = unreviewed legacy. No Trip scalar migration.
@@ -218,4 +222,73 @@ model ActivityEnquiry {
   priceAdult   Int
 
   @@index([tripId])
+}
+
+model FeedbackInvite {
+  id            String       @id @default(cuid())
+  bookingId     Int          @unique
+  booking       Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  tripId        Int?
+  trip          Trip?        @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  productKind   ProductKind?
+  tripTitle     String
+  tripLocation  String       @default("")
+  customerName  String
+  customerEmail String
+  tokenHash     String       @unique
+  expiresAt     DateTime
+  usedAt        DateTime?
+  emailStatus   String       @default("pending")
+  emailSentAt   DateTime?
+  emailError    String       @default("")
+  createdAt     DateTime     @default(now())
+  feedback      TripFeedback?
+
+  @@index([tripId])
+}
+
+model TripFeedback {
+  id                   String          @id @default(cuid())
+  shareId              String          @unique @default(cuid())
+  inviteId             String          @unique
+  invite               FeedbackInvite  @relation(fields: [inviteId], references: [id], onDelete: Cascade)
+  bookingId            Int             @unique
+  booking              Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  tripId               Int?
+  trip                 Trip?           @relation(fields: [tripId], references: [id], onDelete: SetNull)
+  productKind          ProductKind?
+  customerFirstName    String
+  overallRating        Int
+  guideRating          Int
+  safetyRating         Int
+  pacingRating         Int
+  communication        String
+  highlight            String          @default("")
+  comment              String
+  recommend            String
+  consentPublishReview Boolean         @default(false)
+  consentFeaturePhotos Boolean         @default(false)
+  status               String          @default("active")
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  photos               FeedbackPhoto[]
+
+  @@index([tripId, status])
+  @@index([createdAt])
+}
+
+model FeedbackPhoto {
+  id                 String       @id @default(cuid())
+  feedbackId         String
+  feedback           TripFeedback @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  cloudinaryUrl      String
+  cloudinaryPublicId String
+  templateKey        String
+  tagline            String       @default("")
+  sortOrder          Int          @default(0)
+  showcased          Boolean      @default(false)
+  createdAt          DateTime     @default(now())
+
+  @@index([feedbackId, sortOrder])
+  @@index([showcased])
 }

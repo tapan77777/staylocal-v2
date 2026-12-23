@@ -39,9 +39,16 @@ export default function PrivacyPage() {
         partners or local operators we work with on the ground. We don&apos;t sell or trade customer data.
       </p>
 
+      <h2 className="section">Feedback links &amp; optional travel photos</h2>
+      <ul>
+        <li>After a confirmed booking is completed, we send a single-use feedback link to your booking email address.</li>
+        <li>Uploading keepsake photos in our Travel Keepsake Studio is optional. Uploaded branded keepsakes are stored on Cloudinary solely to generate your shareable link and keepsake card.</li>
+        <li>You retain full ownership of your photographs. We only showcase reviews or photos on public StayLocal pages if you explicitly tick the corresponding permission checkbox.</li>
+      </ul>
+
       <h2 className="section">Your rights</h2>
       <p>
-        You can ask us to delete your enquiry data at any time by emailing <a href={`mailto:${brand.email}`}>{brand.email}</a>.
+        You can ask us to delete your enquiry data or take down any submitted feedback or keepsake photo at any time by emailing <a href={`mailto:${brand.email}`}>{brand.email}</a>.
       </p>
 
       <style>{`

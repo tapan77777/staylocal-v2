@@ -1,3 +1,4 @@
+import { FEEDBACK_BRANDING } from './branding'
 import type { FeedbackTemplateKey } from './demo-data'
 
 export interface KeepsakeRenderOptions {
@@ -109,7 +110,7 @@ export async function renderBrandedKeepsake(
 
     ctx.fillStyle = '#9fe4c4'
     ctx.font = '700 24px "DM Sans", system-ui, sans-serif'
-    ctx.fillText('STAYLOCAL', 156, CARD_HEIGHT - 190)
+    ctx.fillText(`STAYLOCAL · ${FEEDBACK_BRANDING.instagramHandle}`, 156, CARD_HEIGHT - 190)
 
     ctx.fillStyle = '#ffffff'
     ctx.font = '700 44px "Playfair Display", Georgia, serif'
@@ -140,7 +141,7 @@ export async function renderBrandedKeepsake(
 
     ctx.fillStyle = '#666666'
     ctx.font = '500 21px "DM Sans", system-ui, sans-serif'
-    ctx.fillText('StayLocal · Travel Keepsake', 58, CARD_HEIGHT - 56)
+    ctx.fillText(`${FEEDBACK_BRANDING.watermarkLine} · ${FEEDBACK_BRANDING.siteLabel}`, 58, CARD_HEIGHT - 56)
   } else {
     // summit-frame
     ctx.fillStyle = '#072a21'
@@ -156,11 +157,11 @@ export async function renderBrandedKeepsake(
     // Top floating StayLocal pill
     ctx.fillStyle = 'rgba(29, 158, 117, 0.94)'
     ctx.beginPath()
-    ctx.roundRect(72, 74, 310, 52, 999)
+    ctx.roundRect(72, 74, 430, 52, 999)
     ctx.fill()
     ctx.fillStyle = '#ffffff'
     ctx.font = '700 21px "DM Sans", system-ui, sans-serif'
-    ctx.fillText('STAYLOCAL KEEPSAKE', 102, 107)
+    ctx.fillText(`STAYLOCAL · ${FEEDBACK_BRANDING.instagramHandle}`, 102, 107)
 
     drawMountainLogo(ctx, 44, CARD_HEIGHT - 148, 72)
 
