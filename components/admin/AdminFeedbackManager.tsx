@@ -43,6 +43,7 @@ export default function AdminFeedbackManager({
   const [items, setItems] = useState<AdminFeedbackItem[]>(initialItems)
   const [filter, setFilter] = useState<'all' | 'photo-consent' | 'showcased' | 'hidden'>('all')
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const [copiedPhotoId, setCopiedPhotoId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -92,6 +93,27 @@ export default function AdminFeedbackManager({
       )
     } catch {
       setError('Network error while updating feedback.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function deleteFeedback(feedbackId: string) {
+    setBusyId(feedbackId)
+    setError(null)
+    try {
+      const response = await fetch(`/api/admin/feedback/${feedbackId}`, {
+        method: 'DELETE',
+      })
+      const data = await response.json().catch(() => ({}))
+      if (!response.ok) {
+        setError(data.error || 'Could not delete feedback.')
+        return
+      }
+      setConfirmDeleteId(null)
+      setItems(prev => prev.filter(item => item.id !== feedbackId))
+    } catch {
+      setError('Network error while deleting feedback.')
     } finally {
       setBusyId(null)
     }
@@ -183,7 +205,15 @@ export default function AdminFeedbackManager({
                 </p>
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  alignItems: 'center',
+                  justifyContent: 'flex-end',
+                }}
+              >
                 <a
                   href={`/share/${item.shareId}`}
                   target="_blank"
@@ -194,6 +224,7 @@ export default function AdminFeedbackManager({
                     padding: '6px 12px',
                     borderRadius: 999,
                     border: '1px solid var(--border)',
+                    background: '#ffffff',
                     color: 'var(--text-primary)',
                     textDecoration: 'none',
                   }}
@@ -215,12 +246,68 @@ export default function AdminFeedbackManager({
                     borderRadius: 999,
                     border: 'none',
                     cursor: 'pointer',
-                    background: item.status === 'active' ? '#fee2e2' : '#d1fae5',
-                    color: item.status === 'active' ? '#991b1b' : '#065f46',
+                    background: item.status === 'active' ? '#fef3c7' : '#d1fae5',
+                    color: item.status === 'active' ? '#92400e' : '#065f46',
                   }}
                 >
                   {item.status === 'active' ? 'Take Down / Hide' : 'Restore Active'}
                 </button>
+                {confirmDeleteId !== item.id ? (
+                  <button
+                    type="button"
+                    disabled={busyId === item.id}
+                    onClick={() => setConfirmDeleteId(item.id)}
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 700,
+                      padding: '6px 13px',
+                      borderRadius: 999,
+                      border: 'none',
+                      cursor: 'pointer',
+                      background: '#fee2e2',
+                      color: '#991b1b',
+                    }}
+                  >
+                    Delete
+                  </button>
+                ) : (
+                  <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      onClick={() => void deleteFeedback(item.id)}
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 700,
+                        padding: '6px 13px',
+                        borderRadius: 999,
+                        border: 'none',
+                        cursor: 'pointer',
+                        background: '#dc2626',
+                        color: '#ffffff',
+                      }}
+                    >
+                      Confirm Delete
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === item.id}
+                      onClick={() => setConfirmDeleteId(null)}
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        padding: '6px 12px',
+                        borderRadius: 999,
+                        border: '1px solid var(--border)',
+                        background: '#ffffff',
+                        color: 'var(--text-primary)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Keep
+                    </button>
+                  </span>
+                )}
               </div>
             </div>
 

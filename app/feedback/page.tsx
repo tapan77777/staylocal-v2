@@ -33,6 +33,7 @@ export default async function FeedbackPage({ searchParams }: FeedbackPageProps) 
       if (resolved.state === 'valid') {
         content = (
           <FeedbackExperience
+            key={rawToken}
             mode="live"
             liveToken={rawToken}
             initialState="valid"
@@ -42,6 +43,7 @@ export default async function FeedbackPage({ searchParams }: FeedbackPageProps) 
       } else if (resolved.state === 'used') {
         content = (
           <FeedbackExperience
+            key={rawToken}
             mode="live"
             initialState="used"
             existingShareId={resolved.shareId}
@@ -79,7 +81,7 @@ export default async function FeedbackPage({ searchParams }: FeedbackPageProps) 
   } else if (process.env.NODE_ENV === 'production' && demo !== '1' && feedbackSystemEnabled()) {
     content = <FeedbackExperience mode="live" initialState="invalid" />
   } else {
-    content = <FeedbackExperience mode="demo" />
+    content = <FeedbackExperience key={demo || 'demo'} mode="demo" />
   }
 
   return (

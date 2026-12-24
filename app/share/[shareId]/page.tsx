@@ -7,6 +7,7 @@ import Footer from '@/components/Footer'
 import Navbar from '@/components/Navbar'
 import { brand } from '@/lib/config'
 import { FEEDBACK_BRANDING } from '@/lib/feedback/branding'
+import { cloudinaryOgJpegUrl } from '@/lib/feedback/share-actions'
 import { getPublicShareCard } from '@/lib/feedback/store'
 
 export const dynamic = 'force-dynamic'
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
   const description =
     card.highlight ||
     `${card.overallRating}/5 ★ ${card.tripTitle} in ${card.tripLocation} with ${FEEDBACK_BRANDING.instagramHandle}.`
-  const primaryImage = card.photos[0]?.cloudinaryUrl
+  const rawPrimaryImage = card.photos[0]?.cloudinaryUrl
+  const primaryImage = rawPrimaryImage ? cloudinaryOgJpegUrl(rawPrimaryImage) : undefined
 
   return {
     title,
@@ -40,7 +42,9 @@ export async function generateMetadata({ params }: SharePageProps): Promise<Meta
       description,
       url: `${brand.siteUrl}/share/${card.shareId}`,
       type: 'article',
-      images: primaryImage ? [{ url: primaryImage }] : undefined,
+      images: primaryImage
+        ? [{ url: primaryImage, width: 1080, height: 1350, type: 'image/jpeg' }]
+        : undefined,
     },
     twitter: {
       card: primaryImage ? 'summary_large_image' : 'summary',

@@ -6,16 +6,23 @@ const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   bookingFind: vi.fn(),
   bookingUpdate: vi.fn(),
+  bookingDelete: vi.fn(),
+  trekEnquiryDeleteMany: vi.fn(),
+  activityEnquiryDeleteMany: vi.fn(),
   tripFind: vi.fn(),
   inviteFind: vi.fn(),
   inviteUpsert: vi.fn(),
   inviteUpdate: vi.fn(),
   inviteUpdateMany: vi.fn(),
+  inviteDeleteMany: vi.fn(),
   feedbackCreate: vi.fn(),
   feedbackFind: vi.fn(),
   feedbackFindOrThrow: vi.fn(),
   feedbackUpdate: vi.fn(),
+  feedbackDelete: vi.fn(),
+  feedbackDeleteMany: vi.fn(),
   photoUpdate: vi.fn(),
+  photoDeleteMany: vi.fn(),
 }))
 
 vi.mock('@/lib/admin-access', () => ({ adminAccess: mocks.access }))
@@ -29,12 +36,14 @@ vi.mock('@/lib/prisma', () => ({
   },
 }))
 
+import { DELETE as deleteBooking } from '@/app/api/admin/bookings/[id]/route'
 import { POST as completeBooking } from '@/app/api/admin/bookings/[id]/complete/route'
+import { POST as attachKeepsakes } from '@/app/api/feedback/keepsakes/route'
 import { POST as submitFeedback } from '@/app/api/feedback/submit/route'
-import { PATCH as patchFeedback } from '@/app/api/admin/feedback/[id]/route'
+import { DELETE as deleteFeedback, PATCH as patchFeedback } from '@/app/api/admin/feedback/[id]/route'
 import { resolveCloudinaryConfig, isAllowedCloudinaryUrl } from '@/lib/feedback/cloudinary'
 import { sendFeedbackInviteEmail } from '@/lib/feedback/email'
-import { hashFeedbackToken } from '@/lib/feedback/store'
+import { hashFeedbackToken, resolveUploadTargetByToken } from '@/lib/feedback/store'
 import { buildCustomerFeedbackWhatsAppUrl, formatWhatsAppDigits } from '@/lib/feedback/whatsapp'
 
 function jsonReq(url: string, body: unknown, method = 'POST') {
@@ -52,21 +61,31 @@ describe('Feedback & UGC backend wiring', () => {
     mocks.access.mockResolvedValue({ ok: true, session: { user: { role: 'admin' } } })
     mocks.transaction.mockImplementation(async cb =>
       cb({
-        booking: { findUnique: mocks.bookingFind, update: mocks.bookingUpdate },
+        booking: {
+          findUnique: mocks.bookingFind,
+          update: mocks.bookingUpdate,
+          delete: mocks.bookingDelete,
+        },
+        trekEnquiry: { deleteMany: mocks.trekEnquiryDeleteMany },
+        activityEnquiry: { deleteMany: mocks.activityEnquiryDeleteMany },
         trip: { findUnique: mocks.tripFind },
         feedbackInvite: {
           findUnique: mocks.inviteFind,
           upsert: mocks.inviteUpsert,
           updateMany: mocks.inviteUpdateMany,
+          deleteMany: mocks.inviteDeleteMany,
         },
         tripFeedback: {
           create: mocks.feedbackCreate,
           findUnique: mocks.feedbackFind,
           findUniqueOrThrow: mocks.feedbackFindOrThrow,
           update: mocks.feedbackUpdate,
+          delete: mocks.feedbackDelete,
+          deleteMany: mocks.feedbackDeleteMany,
         },
         feedbackPhoto: {
           update: mocks.photoUpdate,
+          deleteMany: mocks.photoDeleteMany,
         },
       }),
     )
@@ -297,5 +316,134 @@ describe('Feedback & UGC backend wiring', () => {
         feedbackUrl: 'https://staylocal.in/feedback?token=abc',
       }),
     ).toContain('https://wa.me/919876543210?text=')
+  })
+
+  it('supports Step 1 star-rating submission followed by Step 2 optional keepsake attachment', async () => {
+    const rawToken = 'two-step-token-value-1234567890'
+    mocks.inviteFind.mockResolvedValue({
+      id: 'inv-step2',
+      bookingId: 21,
+      tripId: 9,
+      productKind: 'TREK',
+      customerName: 'Kabir Roy',
+      tokenHash: hashFeedbackToken(rawToken),
+      usedAt: null,
+      expiresAt: new Date(Date.now() + 60_000),
+    })
+    mocks.inviteUpdateMany.mockResolvedValue({ count: 1 })
+    mocks.feedbackCreate.mockResolvedValue({
+      id: 'fb-step2',
+      shareId: 'share-step2',
+      photos: [],
+    })
+
+    const step1Res = await submitFeedback(
+      jsonReq('https://staylocal.in/api/feedback/submit', {
+        token: rawToken,
+        overallRating: 5,
+        guideRating: 5,
+        safetyRating: 5,
+        pacingRating: 4,
+        communication: '5/5',
+        comment: '',
+        recommend: 'Yes, definitely',
+        consentPublishReview: true,
+      }),
+    )
+    expect(step1Res.status).toBe(201)
+
+    const overLimitRes = await submitFeedback(
+      jsonReq('https://staylocal.in/api/feedback/submit', {
+        token: rawToken,
+        overallRating: 5,
+        guideRating: 5,
+        safetyRating: 5,
+        pacingRating: 4,
+        communication: '5/5',
+        comment: 'a'.repeat(2001),
+        recommend: 'Yes, definitely',
+      }),
+    )
+    expect(overLimitRes.status).toBe(400)
+
+    // Step 2: invite now has usedAt set recently, upload & attach keepsakes still succeed
+    mocks.inviteFind.mockResolvedValue({
+      id: 'inv-step2',
+      bookingId: 21,
+      tokenHash: hashFeedbackToken(rawToken),
+      usedAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+      feedback: { id: 'fb-step2', consentFeaturePhotos: false, photos: [] },
+    })
+    const target = await resolveUploadTargetByToken(rawToken)
+    expect(target).toEqual({ allowed: true, inviteId: 'inv-step2' })
+
+    mocks.feedbackUpdate.mockResolvedValue({
+      id: 'fb-step2',
+      shareId: 'share-step2',
+      photos: [{ id: 'p-1' }],
+    })
+
+    const step2Res = await attachKeepsakes(
+      jsonReq('https://staylocal.in/api/feedback/keepsakes', {
+        token: rawToken,
+        consentFeaturePhotos: true,
+        photos: [
+          {
+            cloudinaryUrl: 'https://res.cloudinary.com/demo/image/upload/v1/keepsake.webp',
+            cloudinaryPublicId: 'staylocal/feedback/inv-step2/keepsake',
+            templateKey: 'polaroid-story',
+            tagline: 'Beyond the Ordinary',
+          },
+        ],
+      }),
+    )
+    expect(step2Res.status).toBe(201)
+    const step2Body = await step2Res.json()
+    expect(step2Body.shareId).toBe('share-step2')
+  })
+
+  it('hard-deletes a booking and all related trek/activity/feedback children cleanly', async () => {
+    mocks.bookingFind.mockResolvedValue({
+      id: 42,
+      feedback: { photos: [{ cloudinaryPublicId: 'staylocal/feedback/img1' }] },
+    })
+
+    const badIdRes = await deleteBooking(
+      new NextRequest('https://staylocal.in/api/admin/bookings/bad', { method: 'DELETE' }),
+      { params: Promise.resolve({ id: 'bad' }) },
+    )
+    expect(badIdRes.status).toBe(400)
+
+    const delRes = await deleteBooking(
+      new NextRequest('https://staylocal.in/api/admin/bookings/42', { method: 'DELETE' }),
+      { params: Promise.resolve({ id: '42' }) },
+    )
+    expect(delRes.status).toBe(200)
+    expect(await delRes.json()).toEqual({ success: true, deletedId: 42 })
+
+    expect(mocks.trekEnquiryDeleteMany).toHaveBeenCalledWith({ where: { bookingId: 42 } })
+    expect(mocks.activityEnquiryDeleteMany).toHaveBeenCalledWith({ where: { bookingId: 42 } })
+    expect(mocks.photoDeleteMany).toHaveBeenCalledWith({ where: { feedback: { bookingId: 42 } } })
+    expect(mocks.feedbackDeleteMany).toHaveBeenCalledWith({ where: { bookingId: 42 } })
+    expect(mocks.inviteDeleteMany).toHaveBeenCalledWith({ where: { bookingId: 42 } })
+    expect(mocks.bookingDelete).toHaveBeenCalledWith({ where: { id: 42 } })
+  })
+
+  it('hard-deletes feedback and child keepsake photos cleanly', async () => {
+    mocks.feedbackFind.mockResolvedValue({
+      id: 'fb-del-1',
+      photos: [{ cloudinaryPublicId: 'staylocal/feedback/img2' }],
+    })
+
+    const delRes = await deleteFeedback(
+      new NextRequest('https://staylocal.in/api/admin/feedback/fb-del-1', { method: 'DELETE' }),
+      { params: Promise.resolve({ id: 'fb-del-1' }) },
+    )
+    expect(delRes.status).toBe(200)
+    expect(await delRes.json()).toEqual({ success: true, deletedId: 'fb-del-1' })
+
+    expect(mocks.photoDeleteMany).toHaveBeenCalledWith({ where: { feedbackId: 'fb-del-1' } })
+    expect(mocks.feedbackDelete).toHaveBeenCalledWith({ where: { id: 'fb-del-1' } })
   })
 })

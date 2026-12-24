@@ -107,3 +107,28 @@ export async function uploadKeepsakeToCloudinary(
     publicId: payload.public_id,
   }
 }
+
+export async function deleteCloudinaryAssets(
+  publicIds: string[],
+  env: Record<string, string | undefined> = process.env,
+): Promise<void> {
+  const uniqueIds = Array.from(new Set(publicIds.map(id => id.trim()).filter(Boolean)))
+  if (uniqueIds.length === 0) return
+
+  const cfg = resolveCloudinaryConfig(env)
+  if (!cfg) return
+
+  const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloudName)}/image/destroy`
+  await Promise.allSettled(
+    uniqueIds.map(async publicId => {
+      const timestamp = String(Math.floor(Date.now() / 1000))
+      const signature = signCloudinaryParams({ public_id: publicId, timestamp }, cfg.apiSecret)
+      const form = new FormData()
+      form.append('public_id', publicId)
+      form.append('api_key', cfg.apiKey)
+      form.append('timestamp', timestamp)
+      form.append('signature', signature)
+      await fetch(endpoint, { method: 'POST', body: form })
+    }),
+  )
+}

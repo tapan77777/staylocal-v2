@@ -198,7 +198,20 @@ export async function readFileAsResizedDataUrl(file: File): Promise<string> {
 }
 
 export async function dataUrlToJpegFile(dataUrl: string, filename: string): Promise<File> {
+  if (dataUrl.startsWith('data:')) {
+    const [header, encoded] = dataUrl.split(',', 2)
+    const mimeMatch = /^data:([^;]+)/.exec(header || '')
+    const mime = mimeMatch?.[1] || 'image/jpeg'
+    const binary = encoded && header.includes(';base64')
+      ? atob(encoded)
+      : decodeURIComponent(encoded || '')
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i)
+    }
+    return new File([bytes], filename, { type: mime === 'image/jpeg' ? mime : 'image/jpeg' })
+  }
   const res = await fetch(dataUrl)
   const blob = await res.blob()
-  return new File([blob], filename, { type: 'image/jpeg' })
+  return new File([blob], filename, { type: blob.type || 'image/jpeg' })
 }

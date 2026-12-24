@@ -83,8 +83,9 @@ export default function KeepsakeShareBar({
   const encodedUrl = encodeURIComponent(shareUrl || brand.siteUrl)
 
   async function handleInstagram() {
-    await copyKeepsakeCaption(rawCaption)
+    const copyPromise = copyKeepsakeCaption(rawCaption)
     const outcome = await shareKeepsakeOnDevice(photo, tripTitle, rawCaption, productKind)
+    await copyPromise
 
     if (outcome === 'shared-file' || outcome === 'shared-link') {
       setShareNote('Copied @stay_local_now & caption — paste @stay_local_now to be featured on our page!')
@@ -98,6 +99,25 @@ export default function KeepsakeShareBar({
     downloadKeepsakeImage(photo, template)
     setShareNote(
       'Downloaded JPEG & copied @stay_local_now caption — paste @stay_local_now on Instagram to be featured on our page!',
+    )
+  }
+
+  async function handleWhatsApp() {
+    const outcome = await shareKeepsakeOnDevice(photo, tripTitle, rawCaption, productKind)
+    if (outcome === 'shared-file' || outcome === 'shared-link') {
+      setShareNote('Opened mobile share sheet with your keepsake image ready for WhatsApp Status or chats!')
+      return
+    }
+    if (outcome === 'cancelled') {
+      return
+    }
+
+    downloadKeepsakeImage(photo, template)
+    if (typeof window !== 'undefined') {
+      window.open(`https://wa.me/?text=${encodedCaption}`, '_blank', 'noopener,noreferrer')
+    }
+    setShareNote(
+      'Downloaded your keepsake JPEG and opened WhatsApp — attach the downloaded image to post it on WhatsApp Status!',
     )
   }
 
@@ -135,16 +155,15 @@ export default function KeepsakeShareBar({
           <span>Share on Facebook</span>
         </a>
 
-        <a
-          href={`https://wa.me/?text=${encodedCaption}`}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
           className={`${f.socialActionBtn} ${f.socialWa}`}
+          onClick={() => void handleWhatsApp()}
           aria-label="Share on WhatsApp"
         >
           <WhatsAppSvg />
           <span>Share on WhatsApp</span>
-        </a>
+        </button>
       </div>
 
       {shareNote && (

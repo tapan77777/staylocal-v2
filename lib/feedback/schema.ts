@@ -18,6 +18,11 @@ export const TEMPLATE_KEYS = [
   'summit-frame',
 ] as const
 
+export const communicationRatingSchema = z.union([
+  z.enum(COMMUNICATION_VALUES),
+  z.string().trim().regex(/^[1-5]\/5$/, 'Please rate pre-trip booking & WhatsApp support (1–5 stars).'),
+])
+
 export const uploadedPhotoSchema = z.strictObject({
   cloudinaryUrl: z.string().url().max(500),
   cloudinaryPublicId: z.string().trim().min(1).max(240),
@@ -31,13 +36,23 @@ export const submitFeedbackSchema = z.strictObject({
   guideRating: z.number().int().min(1).max(5),
   safetyRating: z.number().int().min(1).max(5),
   pacingRating: z.number().int().min(1).max(5),
-  communication: z.enum(COMMUNICATION_VALUES),
+  communication: communicationRatingSchema,
   highlight: z.string().trim().max(150).default(''),
-  comment: z.string().trim().min(10, 'Please share at least 10 characters in your review.').max(2000),
+  comment: z
+    .string()
+    .trim()
+    .max(2000, 'Please keep your review under 2,000 characters.')
+    .default(''),
   recommend: z.enum(RECOMMEND_VALUES),
   consentPublishReview: z.boolean().default(false),
   consentFeaturePhotos: z.boolean().default(false),
   photos: z.array(uploadedPhotoSchema).max(4).default([]),
+})
+
+export const attachKeepsakesSchema = z.strictObject({
+  token: z.string().trim().min(16).max(128),
+  consentFeaturePhotos: z.boolean().default(false),
+  photos: z.array(uploadedPhotoSchema).min(1).max(4),
 })
 
 export const completeBookingSchema = z.strictObject({
@@ -56,3 +71,4 @@ export const adminFeedbackPatchSchema = z.strictObject({
 )
 
 export type SubmitFeedbackInput = z.infer<typeof submitFeedbackSchema>
+export type AttachKeepsakesInput = z.infer<typeof attachKeepsakesSchema>
