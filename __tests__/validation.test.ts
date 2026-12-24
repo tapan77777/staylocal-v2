@@ -8,6 +8,7 @@ import {
 const baseBooking = {
   name: 'Alice Example',
   phone: '+919876543210',
+  email: 'alice@example.com',
   tripSlug: 'darjeeling',
 }
 
@@ -32,9 +33,9 @@ describe('validateBooking', () => {
     expect(r.ok).toBe(false)
   })
 
-  it('rejects a bad email when provided', () => {
-    const r = validateBooking({ ...baseBooking, email: 'not-an-email' })
-    expect(r.ok).toBe(false)
+  it('rejects a missing or bad email', () => {
+    expect(validateBooking({ ...baseBooking, email: '' }).ok).toBe(false)
+    expect(validateBooking({ ...baseBooking, email: 'not-an-email' }).ok).toBe(false)
   })
 
   it('rejects a missing trip slug', () => {

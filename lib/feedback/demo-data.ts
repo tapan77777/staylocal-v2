@@ -10,7 +10,7 @@ export interface FeedbackInviteContext {
   location: string
   customerFirstName: string
   completedDateLabel: string
-  samplePhotoSrc: string
+  samplePhotoSrc?: string
 }
 
 export interface TemporaryTemplateOption {

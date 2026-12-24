@@ -210,7 +210,7 @@ export default function BookingModal({
           <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input required placeholder="Your full name" value={form.name} onChange={e => set('name', e.target.value)} style={inp} />
             <input required inputMode="tel" placeholder="Phone / WhatsApp number" value={form.phone} onChange={e => set('phone', e.target.value)} style={inp} />
-            <input type="email" placeholder="Email (optional)" value={form.email} onChange={e => set('email', e.target.value)} style={inp} />
+            <input required type="email" placeholder="Email address" value={form.email} onChange={e => set('email', e.target.value)} style={inp} />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <input
                 type="number"

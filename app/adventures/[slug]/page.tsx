@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import ActivityDetail from '@/components/activities/ActivityDetail'
+import TripReviewsShowcase from '@/components/feedback/TripReviewsShowcase'
 import { activityMetadata } from '@/lib/activities/seo'
 import { getPublishedActivities, getPublishedActivity } from '@/lib/activities/store'
 
@@ -39,6 +40,7 @@ export default async function AdventureDetailPage({ params, searchParams }: Prop
           initialOption={typeof option === 'string' ? option : undefined}
           initialSession={typeof session === 'string' ? session : undefined}
         />
+        <TripReviewsShowcase tripId={activity.id} />
       </main>
       <Footer />
     </>

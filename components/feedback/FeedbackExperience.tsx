@@ -7,11 +7,13 @@ import {
   TEMPORARY_TAGLINES,
   type DemoInviteState,
   type DemoProductKind,
+  type FeedbackInviteContext,
   type FeedbackTemplateKey,
   type KeepsakePhotoItem,
 } from '@/lib/feedback/demo-data'
 import { waLink } from '@/lib/config'
 import { downloadKeepsakeImage } from '@/lib/feedback/share-actions'
+import { dataUrlToJpegFile } from '@/lib/feedback/template-canvas'
 import KeepsakeShareBar from './KeepsakeShareBar'
 import KeepsakeStudio from './KeepsakeStudio'
 import f from './Feedback.module.css'
@@ -81,9 +83,26 @@ function AspectStars({
   )
 }
 
-export default function FeedbackExperience() {
+interface FeedbackExperienceProps {
+  mode?: 'demo' | 'live'
+  liveToken?: string
+  initialState?: DemoInviteState | 'invalid'
+  liveContext?: FeedbackInviteContext
+  existingShareId?: string | null
+}
+
+export default function FeedbackExperience({
+  mode = 'demo',
+  liveToken = '',
+  initialState = 'valid',
+  liveContext,
+  existingShareId = null,
+}: FeedbackExperienceProps) {
+  const isLive = mode === 'live'
   const [demoKind, setDemoKind] = useState<DemoProductKind>('ADVENTURE')
-  const [inviteState, setInviteState] = useState<DemoInviteState>('valid')
+  const [inviteState, setInviteState] = useState<DemoInviteState | 'invalid'>(
+    isLive ? initialState : 'valid',
+  )
 
   // 6 Feedback questions state
   const [overallRating, setOverallRating] = useState<number>(5)
@@ -103,11 +122,13 @@ export default function FeedbackExperience() {
   const [tagline, setTagline] = useState<string>(TEMPORARY_TAGLINES[0])
 
   const [error, setError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
+  const [liveShareUrl, setLiveShareUrl] = useState<string | undefined>(undefined)
 
-  const context = DEMO_INVITES[demoKind]
+  const context = isLive && liveContext ? liveContext : DEMO_INVITES[demoKind]
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (overallRating < 1 || overallRating > 5) {
       setError('Please pick an overall star rating.')
@@ -118,18 +139,96 @@ export default function FeedbackExperience() {
       return
     }
     setError('')
-    setSubmitted(true)
+
+    if (!isLive) {
+      setSubmitted(true)
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      const uploadedPhotos: Array<{
+        cloudinaryUrl: string
+        cloudinaryPublicId: string
+        templateKey: FeedbackTemplateKey
+        tagline: string
+      }> = []
+
+      for (const item of photos) {
+        const jpegFile = await dataUrlToJpegFile(
+          item.renderedUrl || item.sourceUrl,
+          `staylocal-keepsake-${item.id}.jpg`,
+        )
+        const uploadRes = await fetch('/api/feedback/upload', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'image/jpeg',
+            'x-feedback-token': liveToken,
+          },
+          body: jpegFile,
+        })
+        const uploadJson = (await uploadRes.json().catch(() => ({}))) as {
+          url?: string
+          publicId?: string
+          error?: string
+        }
+        if (!uploadRes.ok || !uploadJson.url || !uploadJson.publicId) {
+          throw new Error(uploadJson.error || 'Could not upload your keepsake photo. Please retry.')
+        }
+        uploadedPhotos.push({
+          cloudinaryUrl: uploadJson.url,
+          cloudinaryPublicId: uploadJson.publicId,
+          templateKey: template,
+          tagline,
+        })
+      }
+
+      const submitRes = await fetch('/api/feedback/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: liveToken,
+          overallRating,
+          guideRating,
+          safetyRating,
+          pacingRating,
+          communication,
+          highlight: highlight.trim(),
+          comment: comment.trim(),
+          recommend,
+          consentPublishReview,
+          consentFeaturePhotos,
+          photos: uploadedPhotos,
+        }),
+      })
+      const submitJson = (await submitRes.json().catch(() => ({}))) as {
+        success?: boolean
+        shareUrl?: string
+        error?: string
+      }
+      if (!submitRes.ok || !submitJson.success) {
+        throw new Error(submitJson.error || 'Could not save your feedback. Please retry.')
+      }
+
+      setLiveShareUrl(submitJson.shareUrl)
+      setSubmitted(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong while saving your feedback.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   function resetDemo() {
+    if (isLive) return
     setSubmitted(false)
     setError('')
   }
 
-  const demoSwitcher = (
+  const demoSwitcher = !isLive ? (
     <div className={f.demoBar}>
       <div>
-        <strong>UI / UX Demo Mode</strong> · No database, backend API, email provider, or social handle wired yet.
+        <strong>UI / UX Demo Mode</strong> · Previewing feedback experience &amp; keepsake templates.
       </div>
       <div className={f.demoControls}>
         {(['ADVENTURE', 'TREK', 'TOUR'] as const).map(kind => (
@@ -161,7 +260,37 @@ export default function FeedbackExperience() {
         ))}
       </div>
     </div>
-  )
+  ) : null
+
+  if (inviteState === 'invalid') {
+    return (
+      <div className={f.page}>
+        <div className={f.container}>
+          <section className={f.stateCard} role="alert">
+            <span className={f.contextBadge}>Feedback link unavailable</span>
+            <h1>We could not verify this feedback link.</h1>
+            <p className={f.studioSub} style={{ marginTop: 8 }}>
+              Please open the exact personal link sent in your StayLocal email, or message our team on WhatsApp if you need help.
+            </p>
+            <div className={f.shareBtnRow} style={{ marginTop: 18 }}>
+              <a
+                href={waLink('Hi StayLocal! Could you share my post-trip feedback link?')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={f.primaryBtn}
+                style={{ width: 'auto', textDecoration: 'none' }}
+              >
+                Ask for link on WhatsApp ↗
+              </a>
+              <Link href="/" className={f.secondaryBtn} style={{ width: 'auto' }}>
+                Return Home
+              </Link>
+            </div>
+          </section>
+        </div>
+      </div>
+    )
+  }
 
   if (inviteState === 'used') {
     return (
@@ -175,6 +304,11 @@ export default function FeedbackExperience() {
               Your feedback for <strong>{context.tripTitle}</strong> has already been submitted using this single-use link.
             </p>
             <div className={f.shareBtnRow} style={{ marginTop: 18 }}>
+              {existingShareId && (
+                <Link href={`/share/${existingShareId}`} className={f.primaryBtn} style={{ width: 'auto', textDecoration: 'none' }}>
+                  View Your Keepsake Card →
+                </Link>
+              )}
               <Link href="/adventures" className={f.secondaryBtn} style={{ width: 'auto' }}>
                 Explore Adventures
               </Link>
@@ -225,7 +359,9 @@ export default function FeedbackExperience() {
         <div className={f.container}>
           {demoSwitcher}
           <section className={f.stateCard} role="status">
-            <span className={f.contextBadge}>Feedback recorded (Demo)</span>
+            <span className={f.contextBadge}>
+              {isLive ? 'Feedback received' : 'Feedback recorded (Demo)'}
+            </span>
             <h1>Thank you, {context.customerFirstName}!</h1>
             <p className={f.studioSub}>
               We recorded your <strong>{overallRating}/5 ★</strong> review for <strong>{context.tripTitle}</strong> ({context.location}).
@@ -261,7 +397,7 @@ export default function FeedbackExperience() {
                     Share your travel keepsake
                   </h2>
                   <p className={f.studioSub}>
-                    Download your branded StayLocal card or share directly. Social handles will be wired once you confirm your open decisions.
+                    Download your branded StayLocal card or share directly with @stay_local_now.
                   </p>
 
                   <KeepsakeShareBar
@@ -272,23 +408,33 @@ export default function FeedbackExperience() {
                     tagline={tagline}
                     productKind={context.productKind}
                     overallRating={overallRating}
+                    shareUrl={liveShareUrl}
                   />
 
                   <p className={f.shareHint}>
-                    Note: Facebook, LinkedIn, and Instagram block pre-filled post captions/auto-tagging from external web links by platform policy, so StayLocal branding is embedded directly inside your keepsake image.
+                    Note: Facebook and Instagram block pre-filled post captions/auto-tagging from external web links by platform policy, so @stay_local_now branding is embedded directly inside your keepsake image.
                   </p>
                 </div>
               </div>
             ) : (
               <p className={f.studioSub} style={{ marginTop: 12 }}>
-                No photos were attached (optional). You can edit your demo response below anytime.
+                {isLive
+                  ? 'No photos were attached (optional). Thank you again for helping future StayLocal travellers!'
+                  : 'No photos were attached (optional). You can edit your demo response below anytime.'}
               </p>
             )}
 
             <div className={f.shareBtnRow} style={{ marginTop: 22 }}>
-              <button type="button" className={f.secondaryBtn} style={{ width: 'auto' }} onClick={resetDemo}>
-                ← Edit Demo Response
-              </button>
+              {!isLive && (
+                <button type="button" className={f.secondaryBtn} style={{ width: 'auto' }} onClick={resetDemo}>
+                  ← Edit Demo Response
+                </button>
+              )}
+              {liveShareUrl && (
+                <a href={liveShareUrl} className={f.secondaryBtn} style={{ width: 'auto' }}>
+                  Open Public Share Page ↗
+                </a>
+              )}
               <Link href="/" className={f.secondaryBtn} style={{ width: 'auto' }}>
                 Back to StayLocal
               </Link>
@@ -430,14 +576,6 @@ export default function FeedbackExperience() {
                   />
                   <span>Yes, StayLocal may display my first name and review on the website.</span>
                 </label>
-                <label className={f.consentLabel}>
-                  <input
-                    type="checkbox"
-                    checked={consentFeaturePhotos}
-                    onChange={e => setConsentFeaturePhotos(e.target.checked)}
-                  />
-                  <span>Yes, StayLocal may showcase my optional keepsake photos (you retain photo ownership).</span>
-                </label>
               </div>
             </div>
 
@@ -447,8 +585,17 @@ export default function FeedbackExperience() {
               </p>
             )}
 
-            <button type="submit" className={f.primaryBtn} style={{ marginTop: 12 }}>
-              {photos.length > 0 ? 'Submit Feedback & View Keepsakes →' : 'Submit Feedback →'}
+            <button
+              type="submit"
+              disabled={submitting}
+              className={f.primaryBtn}
+              style={{ marginTop: 12 }}
+            >
+              {submitting
+                ? 'Saving feedback & keepsake…'
+                : photos.length > 0
+                  ? 'Submit Feedback & View Keepsakes →'
+                  : 'Submit Feedback →'}
             </button>
           </form>
 
@@ -461,6 +608,10 @@ export default function FeedbackExperience() {
             onTemplateChange={setTemplate}
             tagline={tagline}
             onTaglineChange={setTagline}
+            consentFeaturePhotos={consentFeaturePhotos}
+            onConsentFeaturePhotosChange={setConsentFeaturePhotos}
+            demoMode={!isLive}
+            shareUrl={liveShareUrl}
           />
         </div>
       </div>

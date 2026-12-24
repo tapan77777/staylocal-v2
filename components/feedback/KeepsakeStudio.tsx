@@ -25,6 +25,10 @@ interface KeepsakeStudioProps {
   onTemplateChange: (key: FeedbackTemplateKey) => void
   tagline: string
   onTaglineChange: (tagline: string) => void
+  consentFeaturePhotos: boolean
+  onConsentFeaturePhotosChange: (checked: boolean) => void
+  demoMode?: boolean
+  shareUrl?: string
 }
 
 export default function KeepsakeStudio({
@@ -35,6 +39,10 @@ export default function KeepsakeStudio({
   onTemplateChange,
   tagline,
   onTaglineChange,
+  consentFeaturePhotos,
+  onConsentFeaturePhotosChange,
+  demoMode = true,
+  shareUrl,
 }: KeepsakeStudioProps) {
   const galleryInputId = useId()
   const cameraInputId = useId()
@@ -124,6 +132,8 @@ export default function KeepsakeStudio({
   }
 
   async function addSamplePhoto() {
+    const sampleSrc = context.samplePhotoSrc
+    if (!sampleSrc) return
     if (photos.length >= MAX_PHOTOS) {
       setPhotoError(`Maximum ${MAX_PHOTOS} photos reached.`)
       return
@@ -131,16 +141,16 @@ export default function KeepsakeStudio({
     setPhotoError('')
     setBusy(true)
     try {
-      const renderedUrl = await renderBrandedKeepsake(context.samplePhotoSrc, {
+      const renderedUrl = await renderBrandedKeepsake(sampleSrc, {
         template,
         tripTitle: context.tripTitle,
         location: context.location,
         tagline,
-      }).catch(() => context.samplePhotoSrc)
+      }).catch(() => sampleSrc)
       const sample: KeepsakePhotoItem = {
         id: `sample-${Date.now()}`,
         name: `${context.tripTitle.toLowerCase().replace(/\s+/g, '-')}.jpg`,
-        sourceUrl: context.samplePhotoSrc,
+        sourceUrl: sampleSrc,
         renderedUrl,
       }
       onPhotosChange([...photos, sample])
@@ -200,14 +210,16 @@ export default function KeepsakeStudio({
         />
       </div>
 
-      <button
-        type="button"
-        className={f.sampleBtn}
-        disabled={busy || photos.length >= MAX_PHOTOS}
-        onClick={() => void addSamplePhoto()}
-      >
-        + Try with sample journey photo ({photos.length}/{MAX_PHOTOS})
-      </button>
+      {demoMode && (
+        <button
+          type="button"
+          className={f.sampleBtn}
+          disabled={busy || photos.length >= MAX_PHOTOS}
+          onClick={() => void addSamplePhoto()}
+        >
+          + Try with sample journey photo ({photos.length}/{MAX_PHOTOS})
+        </button>
+      )}
 
       {photoError && (
         <p role="alert" className={f.errorAlert}>
@@ -243,6 +255,19 @@ export default function KeepsakeStudio({
           ))}
         </div>
       )}
+
+      <div className={f.studioConsentBox}>
+        <label className={f.consentLabel}>
+          <input
+            type="checkbox"
+            checked={consentFeaturePhotos}
+            onChange={e => onConsentFeaturePhotosChange(e.target.checked)}
+          />
+          <span>
+            Yes, these uploaded photos can be featured on StayLocal pages (you retain photo ownership).
+          </span>
+        </label>
+      </div>
 
       <div className={f.templateSection}>
         <small>Temporary theme template frame (3 styles)</small>
@@ -294,13 +319,22 @@ export default function KeepsakeStudio({
             location={context.location}
             tagline={tagline}
             productKind={context.productKind}
+            shareUrl={shareUrl}
             compact
           />
         </>
       ) : (
         <div className={f.studioPlaceholder}>
-          No photos added yet — you can submit your feedback with or without photos, or tap{' '}
-          <strong>Try with sample journey photo</strong> to preview the 3 StayLocal frames.
+          {demoMode ? (
+            <>
+              No photos added yet — you can submit your feedback with or without photos, or tap{' '}
+              <strong>Try with sample journey photo</strong> to preview the 3 StayLocal frames.
+            </>
+          ) : (
+            <>
+              No photos added yet — uploading keepsake cards is completely optional. Choose from Gallery or Camera above to create a StayLocal keepsake card.
+            </>
+          )}
         </div>
       )}
     </aside>

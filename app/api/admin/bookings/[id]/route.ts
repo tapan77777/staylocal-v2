@@ -14,7 +14,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: 'Invalid JSON body.' }, { status: 400 })
   }
   if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k => k !== 'status') || !('status' in body) || !isBookingStatus(body.status)) {
-    return NextResponse.json({ error: 'Status must be pending, confirmed, or cancelled.' }, { status: 400 })
+    return NextResponse.json({ error: 'Status must be pending, confirmed, cancelled, or completed.' }, { status: 400 })
   }
   const status = body.status
   try {

@@ -10,6 +10,7 @@ const NAV = [
   { href: '/admin/trips', label: 'Trips' },
   { href: '/admin/experiences', label: 'Experiences' },
   { href: '/admin/bookings', label: 'Bookings' },
+  { href: '/admin/feedback', label: 'Feedback' },
   { href: '/admin/users', label: 'Users' },
 ]
 
@@ -31,7 +32,7 @@ function AdminShell({ children }: { children: React.ReactNode }) {
           <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', marginTop: 2 }}>Admin Panel</p>
         </div>
         <nav style={{ flex: 1, padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {NAV.filter(item => !['/admin/bookings', '/admin/users'].includes(item.href) || (session?.user as { role?: string } | undefined)?.role === 'admin').map(item => {
+          {NAV.filter(item => !['/admin/bookings', '/admin/feedback', '/admin/users'].includes(item.href) || (session?.user as { role?: string } | undefined)?.role === 'admin').map(item => {
             const active = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
             return (
               <Link key={item.href} href={item.href} style={{

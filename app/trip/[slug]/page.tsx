@@ -12,6 +12,7 @@ import Footer from '@/components/Footer'
 import CalculatorTrip from '@/components/trip/CalculatorTrip'
 import EnquiryTrip from '@/components/trip/EnquiryTrip'
 import AndamanPage from '@/components/AndamanPage'
+import TripReviewsShowcase from '@/components/feedback/TripReviewsShowcase'
 import { brand } from '@/lib/config'
 
 export const dynamic = 'force-dynamic'
@@ -65,7 +66,7 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
   const universal = await loadUniversal(trip)
   if (universal) {
     const initialQuotes = Object.fromEntries(eligibleOffers(universal, trip.packages).map(({ pkg }) => [pkg.slug, quoteOffer(universal, trip.packages, pkg.slug, Math.min(2, universal.maxPeople))]))
-    return <><Navbar /><UniversalTrip trip={trip} config={publicUniversal(universal, trip.packages)} initialQuotes={initialQuotes} /><Footer /></>
+    return <><Navbar /><UniversalTrip trip={trip} config={publicUniversal(universal, trip.packages)} initialQuotes={initialQuotes} /><TripReviewsShowcase tripId={trip.id} /><Footer /></>
   }
 
   if (trip.type === 'andaman') {
@@ -73,6 +74,7 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
       <>
         <Navbar />
         <AndamanPage trip={trip} />
+        <TripReviewsShowcase tripId={trip.id} />
         <Footer />
       </>
     )
@@ -104,6 +106,7 @@ export default async function TripPage({ params }: { params: Promise<{ slug: str
         ? <CalculatorTrip trip={data} />
         : <EnquiryTrip trip={data} />
       }
+      <TripReviewsShowcase tripId={trip.id} />
       <Footer />
     </>
   )

@@ -43,7 +43,7 @@ export function validateBooking(input: unknown): { ok: true; data: ValidatedBook
     return { ok: false, error: 'Please enter a valid phone number.' }
   }
 
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false, error: 'Please enter a valid email.' }
   }
 

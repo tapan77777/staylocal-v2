@@ -50,7 +50,10 @@ describe('FeedbackExperience UI & Keepsake Studio demo', () => {
     expect(screen.getByRole('radio', { name: 'Yes, definitely' })).toBeTruthy()
 
     const reviewConsent = screen.getByLabelText(/Yes, StayLocal may display my first name/i) as HTMLInputElement
-    const photoConsent = screen.getByLabelText(/Yes, StayLocal may showcase my optional keepsake photos/i) as HTMLInputElement
+    const studio = screen.getByRole('complementary')
+    const photoConsent = within(studio).getByLabelText(
+      /Yes, these uploaded photos can be featured on StayLocal pages/i,
+    ) as HTMLInputElement
     expect(reviewConsent.checked).toBe(false)
     expect(photoConsent.checked).toBe(false)
 
@@ -85,16 +88,26 @@ describe('FeedbackExperience UI & Keepsake Studio demo', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Summit Frame/i }))
     fireEvent.click(screen.getByRole('radio', { name: /Emerald Stamp/i }))
 
-    // Verify Keepsake Studio itself exposes download + social share icons before submit
+    // Verify Keepsake Studio itself exposes download + Instagram (default), Facebook, and WhatsApp share buttons before submit
     const studio = screen.getByRole('complementary')
     expect(within(studio).getByRole('button', { name: /Download Keepsake \(JPEG\)/i })).toBeTruthy()
-    expect(within(studio).getByRole('button', { name: /Share card on device/i })).toBeTruthy()
-    expect(within(studio).getByRole('button', { name: /Copy Caption & StayLocal Link/i })).toBeTruthy()
-    expect(within(studio).getByRole('link', { name: /Share on WhatsApp/i })).toBeTruthy()
-    expect(within(studio).getByRole('button', { name: /Share on Instagram/i })).toBeTruthy()
-    expect(within(studio).getByRole('link', { name: /Share on X \(Twitter\)/i })).toBeTruthy()
+    expect(within(studio).queryByRole('button', { name: /Share card on device/i })).toBeNull()
+    expect(within(studio).queryByRole('button', { name: /Copy Caption/i })).toBeNull()
+    expect(within(studio).queryByRole('link', { name: /LinkedIn/i })).toBeNull()
+    expect(within(studio).queryByRole('link', { name: /Share on X/i })).toBeNull()
+
+    const studioSocialGroup = within(studio).getByRole('group', { name: /Share keepsake on social platforms/i })
+    const firstSocialControl = studioSocialGroup.firstElementChild
+    expect(firstSocialControl?.textContent).toContain('Instagram')
+    expect(firstSocialControl?.textContent).toContain('Default')
     expect(within(studio).getByRole('link', { name: /Share on Facebook/i })).toBeTruthy()
-    expect(within(studio).getByRole('link', { name: /Share on LinkedIn/i })).toBeTruthy()
+    expect(within(studio).getByRole('link', { name: /Share on WhatsApp/i })).toBeTruthy()
+
+    // Clicking Share on Instagram copies caption & displays @stay_local_now paste cue
+    fireEvent.click(within(studio).getByRole('button', { name: /Share on Instagram/i }))
+    await waitFor(() => {
+      expect(within(studio).getByRole('status').textContent).toContain('paste @stay_local_now')
+    })
 
     fireEvent.change(screen.getByLabelText(/5\. Share your review/i), {
       target: { value: 'Everything from pickup to rapids felt well organized.' },
@@ -103,16 +116,18 @@ describe('FeedbackExperience UI & Keepsake Studio demo', () => {
 
     expect(screen.getByText('Share your travel keepsake')).toBeTruthy()
     expect(screen.getByRole('button', { name: /Download JPEG/i })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Share card on device/i })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Copy Caption & StayLocal Link/i })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Share on WhatsApp/i })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Share on X \(Twitter\)/i })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Share on Facebook/i })).toBeTruthy()
-    expect(screen.getByRole('link', { name: /Share on LinkedIn/i })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Share card on device/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Copy Caption/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /LinkedIn/i })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Share on X/i })).toBeNull()
     expect(screen.getByRole('button', { name: /Share on Instagram/i })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Share on Facebook/i })).toBeTruthy()
+    expect(screen.getByRole('link', { name: /Share on WhatsApp/i })).toBeTruthy()
 
-    // Ensure no hardcoded @socialhandle leaked into the Share Hub
+    // Verify official Instagram handle @stay_local_now is included in the Share Hub & WhatsApp intent
     const renderedText = document.body.textContent || ''
-    expect(renderedText).not.toMatch(/@staylocal/i)
+    expect(renderedText).toContain('@stay_local_now')
+    const waHref = screen.getByRole('link', { name: /Share on WhatsApp/i }).getAttribute('href') || ''
+    expect(decodeURIComponent(waHref)).toContain('@stay_local_now')
   })
 })

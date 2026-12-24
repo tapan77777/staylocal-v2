@@ -68,7 +68,7 @@ describe('public universal pricing API', () => {
   })
 })
 describe('server-authoritative enquiry estimates', () => {
-  const body = () => ({ name: 'Fixture traveller', phone: '9999999999', tripSlug: 'jibhi', people: 4, packageId: 1, estimatedPrice: 1, universalSelection: { packageSlug: packages[0].slug, promoCode: '' } })
+  const body = () => ({ name: 'Fixture traveller', phone: '9999999999', email: 'fixture@example.com', tripSlug: 'jibhi', people: 4, packageId: 1, estimatedPrice: 1, universalSelection: { packageSlug: packages[0].slug, promoCode: '' } })
   it('ignores a tampered customer total and stores the server estimate', async () => {
     const response = await enquiry(req(body()))
     expect(response.status).toBe(200)
