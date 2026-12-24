@@ -1,9 +1,299 @@
-@media(max-width:760px){
-  .builderShell{flex-direction:column}
-  .builderShell .sidebar{width:100%!important;padding:12px 10px!important}
-  .builderShell .sidebar>div:first-child{padding:0 10px 10px!important}
-  .builderShell .sidebar>div:last-child{display:none}
-  .builderShell .sidebar nav{display:flex;flex-direction:row!important;overflow-x:auto;padding:10px 0 0!important;gap:4px!important}
-  .builderShell .sidebar nav a{white-space:nowrap;padding:8px 12px!important;font-size:12px!important}
-  .builderShell .content{padding:22px 12px!important}
+.shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.sidebar {
+  width: 220px;
+  background: #0d3d2e;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 0;
+  z-index: 60;
+}
+
+.brandRow {
+  padding: 0 20px 24px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.closeDrawerBtn {
+  display: none;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.navList {
+  flex: 1;
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.navLink {
+  padding: 10px 14px;
+  border-radius: 10px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 400;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  transition: background 0.15s, color 0.15s;
+}
+
+.navLinkActive {
+  font-weight: 600;
+  background: #059669;
+  color: #ffffff;
+}
+
+.accountBox {
+  padding: 16px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.mainWrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topHeader {
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+}
+
+.mobileBrandGroup {
+  display: none;
+  align-items: center;
+  gap: 10px;
+}
+
+.menuBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: #0d3d2e;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mobileTabs {
+  display: none;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+  padding: 8px 14px;
+  gap: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mobileTabLink {
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 999px;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.mobileTabLinkActive {
+  background: #0d3d2e;
+  color: #ffffff;
+}
+
+.backdrop {
+  display: none;
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 24px;
+  background: var(--bg);
+}
+
+/* Shared responsive page layout helpers */
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.twoCol {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.tableCard {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: clip;
+  min-width: 0;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.topScrollbar {
+  display: none;
+  position: sticky;
+  top: 60px;
+  z-index: 20;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  border-bottom: 1px solid var(--border-light);
+  background: #faf9f6;
+  padding: 4px 0;
+  scrollbar-color: #6b7280 #e5e7eb;
+  scrollbar-width: auto;
+}
+
+.topScrollbar::-webkit-scrollbar {
+  height: 11px;
+  -webkit-appearance: none;
+}
+
+.topScrollbar::-webkit-scrollbar-track {
+  background: #e5e7eb;
+  border-radius: 999px;
+}
+
+.topScrollbar::-webkit-scrollbar-thumb {
+  background: #6b7280;
+  border-radius: 999px;
+  border: 2px solid #e5e7eb;
+}
+
+.topScrollbar::-webkit-scrollbar-thumb:hover {
+  background: #1d9e75;
+}
+
+.topScrollbarSpacer {
+  height: 1px;
+}
+
+.tableBodyScroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+@media (max-width: 900px) {
+  .topScrollbar {
+    position: static;
+  }
+}
+
+.tableBodyScroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .twoCol {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 260px;
+    max-width: 82vw;
+    padding: 20px 0;
+    transform: translateX(-105%);
+    transition: transform 0.22s ease;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    overflow-y: auto;
+  }
+
+  .sidebarOpen {
+    transform: translateX(0);
+  }
+
+  .closeDrawerBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 42, 33, 0.45);
+    z-index: 55;
+  }
+
+  .topHeader {
+    padding: 0 14px;
+    height: 56px;
+  }
+
+  .mobileBrandGroup {
+    display: flex;
+  }
+
+  .mobileTabs {
+    display: flex;
+  }
+
+  .content {
+    padding: 18px 14px 36px;
+  }
+
+  .builderShell .content {
+    padding: 16px 12px 96px;
+  }
 }

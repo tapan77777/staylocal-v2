@@ -161,7 +161,7 @@ export default function BookingActions({
     !inviteSummary?.usedAt
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 7, minWidth: 230 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 7, minWidth: 195 }}>
       {/* Row 1: Core booking status & Delete */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>

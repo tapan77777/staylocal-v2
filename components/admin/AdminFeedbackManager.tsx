@@ -179,11 +179,11 @@ export default function AdminFeedbackManager({
             }}
           >
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 12 }}>
-              <div>
+              <div style={{ minWidth: 0, flex: '1 1 240px' }}>
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
                   <strong style={{ fontSize: 16 }}>{item.tripTitle}</strong>
-                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                    by {item.customerFirstName} ({item.customerEmail})
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)', overflowWrap: 'anywhere' }}>
+                    by {item.customerFirstName} ({item.customerEmail || 'WhatsApp invite'})
                   </span>
                   <span
                     style={{
@@ -211,7 +211,6 @@ export default function AdminFeedbackManager({
                   flexWrap: 'wrap',
                   gap: 8,
                   alignItems: 'center',
-                  justifyContent: 'flex-end',
                 }}
               >
                 <a
@@ -349,7 +348,7 @@ export default function AdminFeedbackManager({
               <div
                 style={{
                   display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))',
                   gap: 12,
                   paddingTop: 12,
                   borderTop: '1px solid var(--border-light)',

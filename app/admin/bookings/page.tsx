@@ -5,6 +5,7 @@ import { feedbackSystemEnabled } from '@/lib/feedback/flags'
 import { formatInr } from '@/lib/pricing'
 import { prisma } from '@/lib/prisma'
 import BookingActions from '@/components/admin/BookingActions'
+import AdminTableScroll from '@/components/admin/AdminTableScroll'
 import { requireAdmin } from '@/lib/requireAdmin'
 
 export const dynamic = 'force-dynamic'
@@ -99,8 +100,8 @@ export default async function AdminBookings({
           </a>
         ))}
       </div>
-      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 16, overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
+      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 16, overflow: 'clip' }}>
+        <AdminTableScroll>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--bg-muted)' }}>
@@ -206,7 +207,7 @@ export default async function AdminBookings({
               )}
             </tbody>
           </table>
-        </div>
+        </AdminTableScroll>
       </div>
     </>
   )

@@ -1,7 +1,9 @@
 import { getClassifications } from '@/lib/treks/store'
 import { prisma } from '@/lib/prisma'
 import Link from 'next/link'
+import AdminTableScroll from '@/components/admin/AdminTableScroll'
 import { requireAdmin } from '@/lib/requireAdmin'
+import styles from '../admin-shell.module.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,19 +14,19 @@ export default async function AdminTrips() {
   const kinds = new Map((await getClassifications(trips.map(t => t.id))).map(c => [c.tripId, c.kind]))
   return (
     <>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+      <div className={styles.pageHeader}>
         <h1 style={{ fontFamily: 'var(--font-playfair)', fontSize: 26, fontWeight: 700 }}>Trips</h1>
-        <Link href="/admin/trips/new" style={{ background: 'var(--green)', color: '#fff', padding: '10px 20px', borderRadius: 999, textDecoration: 'none', fontWeight: 600, fontSize: 14 }}>
+        <Link href="/admin/trips/new" style={{ background: 'var(--green)', color: '#fff', padding: '10px 20px', borderRadius: 999, textDecoration: 'none', fontWeight: 600, fontSize: 14, whiteSpace: 'nowrap' }}>
           + Add New Trip
         </Link>
       </div>
-      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 16, overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
+      <div className={styles.tableCard}>
+        <AdminTableScroll>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--bg-muted)' }}>
                 {['Image','Title','Category','Price','Status','Actions'].map(h => (
-                  <th key={h} style={{ padding: '12px 16px', textAlign: 'left', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>{h}</th>
+                  <th key={h} style={{ padding: '12px 16px', textAlign: 'left', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{h}</th>
                 ))}
               </tr>
             </thead>
@@ -61,10 +63,10 @@ export default async function AdminTrips() {
               )}
             </tbody>
           </table>
-        </div>
+        </AdminTableScroll>
       </div>
     </>
   )
 }
 
-const td: React.CSSProperties = { padding: '12px 16px', fontSize: 13, color: '#1a1a1a' }
+const td: React.CSSProperties = { padding: '12px 16px', fontSize: 13, color: '#1a1a1a', whiteSpace: 'nowrap' }
