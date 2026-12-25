@@ -4,10 +4,10 @@ import type { Prisma, ProductKind } from '@prisma/client'
 import { AdminError } from '@/lib/admin-errors'
 import { brand } from '@/lib/config'
 import { prisma } from '@/lib/prisma'
-import { isAllowedCloudinaryUrl } from './cloudinary'
+import { deleteCloudinaryAssets, isAllowedCloudinaryUrl } from './cloudinary'
 import { sendFeedbackInviteEmail } from './email'
 import { feedbackSystemEnabled } from './flags'
-import type { SubmitFeedbackInput } from './schema'
+import type { AttachKeepsakesInput, SubmitFeedbackInput } from './schema'
 import {
   buildCustomerFeedbackWhatsAppMessage,
   buildCustomerFeedbackWhatsAppUrl,
@@ -280,6 +280,96 @@ export async function resolveInviteByToken(rawToken: string): Promise<ResolvedIn
   }
 }
 
+const KEEPSAKE_WINDOW_MS = 24 * 60 * 60 * 1000
+
+export async function resolveUploadTargetByToken(rawToken: string): Promise<
+  | { allowed: false; status: 401 | 409 | 410; message: string }
+  | { allowed: true; inviteId: string }
+> {
+  const token = rawToken.trim()
+  if (token.length < 16 || token.length > 128) {
+    return { allowed: false, status: 401, message: 'Valid feedback link is required to upload keepsake photos.' }
+  }
+  const invite = await prisma.feedbackInvite.findUnique({
+    where: { tokenHash: hashFeedbackToken(token) },
+    include: { feedback: { select: { id: true, photos: { select: { id: true } } } } },
+  })
+  if (!invite) {
+    return { allowed: false, status: 401, message: 'Valid feedback link is required to upload keepsake photos.' }
+  }
+  if (invite.expiresAt.getTime() < Date.now()) {
+    return { allowed: false, status: 410, message: 'This feedback link has expired.' }
+  }
+  if (invite.usedAt) {
+    const expiredWindow = Date.now() - invite.usedAt.getTime() > KEEPSAKE_WINDOW_MS
+    const existingCount = invite.feedback?.photos.length ?? 0
+    if (expiredWindow || !invite.feedback || existingCount >= 4) {
+      return { allowed: false, status: 409, message: 'Keepsake upload limit reached or link session closed.' }
+    }
+  }
+  return { allowed: true, inviteId: invite.id }
+}
+
+export async function attachKeepsakesByToken(input: AttachKeepsakesInput) {
+  for (const photo of input.photos) {
+    if (!isAllowedCloudinaryUrl(photo.cloudinaryUrl)) {
+      throw new AdminError('Invalid uploaded photo URL.', 400)
+    }
+  }
+
+  const tokenHash = hashFeedbackToken(input.token)
+  const now = Date.now()
+
+  const updated = await prisma.$transaction(
+    async (tx: Prisma.TransactionClient) => {
+      const invite = await tx.feedbackInvite.findUnique({
+        where: { tokenHash },
+        include: { feedback: { include: { photos: { orderBy: { sortOrder: 'asc' } } } } },
+      })
+      if (!invite || !invite.feedback) {
+        throw new AdminError('Please submit your feedback before adding keepsake photos.', 404)
+      }
+      if (invite.expiresAt.getTime() < now) {
+        throw new AdminError('This feedback link has expired.', 410)
+      }
+      if (invite.usedAt && now - invite.usedAt.getTime() > KEEPSAKE_WINDOW_MS) {
+        throw new AdminError('The keepsake studio session for this link has closed.', 409)
+      }
+
+      const existingCount = invite.feedback.photos.length
+      if (existingCount + input.photos.length > 4) {
+        throw new AdminError('You can attach up to 4 keepsake photos per feedback link.', 409)
+      }
+
+      return tx.tripFeedback.update({
+        where: { id: invite.feedback.id },
+        data: {
+          consentFeaturePhotos: input.consentFeaturePhotos || invite.feedback.consentFeaturePhotos,
+          photos: {
+            create: input.photos.map((photo, idx) => ({
+              cloudinaryUrl: photo.cloudinaryUrl,
+              cloudinaryPublicId: photo.cloudinaryPublicId,
+              templateKey: photo.templateKey,
+              tagline: photo.tagline,
+              sortOrder: existingCount + idx,
+              showcased: false,
+            })),
+          },
+        },
+        include: { photos: { orderBy: { sortOrder: 'asc' } } },
+      })
+    },
+    { isolationLevel: 'Serializable' },
+  )
+
+  return {
+    id: updated.id,
+    shareId: updated.shareId,
+    shareUrl: `${brand.siteUrl.replace(/\/$/, '')}/share/${updated.shareId}`,
+    photos: updated.photos,
+  }
+}
+
 export async function submitFeedbackByToken(input: SubmitFeedbackInput) {
   for (const photo of input.photos) {
     if (!isAllowedCloudinaryUrl(photo.cloudinaryUrl)) {
@@ -498,4 +588,21 @@ export async function updateAdminFeedback(
       },
     })
   })
+}
+
+export async function deleteAdminFeedback(feedbackId: string): Promise<{ deletedId: string }> {
+  const publicIds = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
+    const existing = await tx.tripFeedback.findUnique({
+      where: { id: feedbackId },
+      include: { photos: { select: { cloudinaryPublicId: true } } },
+    })
+    if (!existing) throw new AdminError('Feedback record not found.', 404)
+
+    await tx.feedbackPhoto.deleteMany({ where: { feedbackId } })
+    await tx.tripFeedback.delete({ where: { id: feedbackId } })
+    return existing.photos.map(p => p.cloudinaryPublicId)
+  })
+
+  await deleteCloudinaryAssets(publicIds).catch(() => {})
+  return { deletedId: feedbackId }
 }

@@ -47,6 +47,11 @@ export function cloudinaryDownloadUrl(url: string): string {
   return url.replace('/upload/', '/upload/fl_attachment/')
 }
 
+export function cloudinaryOgJpegUrl(url: string): string {
+  if (!url.includes('/upload/')) return url
+  return url.replace('/upload/', '/upload/f_jpg,q_90/')
+}
+
 export type DeviceShareOutcome = 'shared-file' | 'shared-link' | 'cancelled' | 'unsupported'
 
 export async function shareKeepsakeOnDevice(

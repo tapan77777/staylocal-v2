@@ -6,7 +6,7 @@ import {
   uploadKeepsakeToCloudinary,
 } from '@/lib/feedback/cloudinary'
 import { feedbackSystemEnabled } from '@/lib/feedback/flags'
-import { resolveInviteByToken } from '@/lib/feedback/store'
+import { resolveUploadTargetByToken } from '@/lib/feedback/store'
 
 export const runtime = 'nodejs'
 
@@ -19,12 +19,11 @@ export async function POST(req: NextRequest) {
   }
 
   const token = req.headers.get('x-feedback-token')?.trim() ?? ''
-  const resolved = await resolveInviteByToken(token)
-  if (resolved.state !== 'valid') {
-    const status = resolved.state === 'expired' ? 410 : resolved.state === 'used' ? 409 : 401
+  const target = await resolveUploadTargetByToken(token)
+  if (!target.allowed) {
     return NextResponse.json(
-      { error: 'Valid feedback link is required to upload keepsake photos.' },
-      { status },
+      { error: target.message },
+      { status: target.status },
     )
   }
 
@@ -41,7 +40,7 @@ export async function POST(req: NextRequest) {
   try {
     const contentType = req.headers.get('content-type')?.split(';')[0] ?? ''
     const cleanedBuffer = await prepareImage(await readImage(req), contentType)
-    const folder = `staylocal/feedback/${resolved.invite.id}`
+    const folder = `staylocal/feedback/${target.inviteId}`
     const uploaded = await uploadKeepsakeToCloudinary(cleanedBuffer, folder)
     return NextResponse.json(uploaded, { status: 201 })
   } catch (error) {

@@ -19,6 +19,7 @@ import KeepsakeStudio from './KeepsakeStudio'
 import f from './Feedback.module.css'
 
 const RATING_LABELS: Record<number, string> = {
+  0: 'Tap a star to rate',
   1: 'Needs work',
   2: 'Below expectations',
   3: 'Good experience',
@@ -26,13 +27,9 @@ const RATING_LABELS: Record<number, string> = {
   5: 'Unforgettable!',
 }
 
-const COMMUNICATION_OPTIONS = [
-  'Very clear & helpful',
-  'Good overall',
-  'Could be clearer',
-] as const
-
 const RECOMMEND_OPTIONS = ['Yes, definitely', 'Maybe', 'Not really'] as const
+
+type FlowStep = 'form' | 'keepsake' | 'done'
 
 function StarIcon({ filled }: { filled: boolean }) {
   return (
@@ -104,48 +101,119 @@ export default function FeedbackExperience({
     isLive ? initialState : 'valid',
   )
 
-  // 6 Feedback questions state
-  const [overallRating, setOverallRating] = useState<number>(5)
-  const [guideRating, setGuideRating] = useState<number>(5)
-  const [safetyRating, setSafetyRating] = useState<number>(5)
-  const [pacingRating, setPacingRating] = useState<number>(4)
-  const [communication, setCommunication] = useState<string>('Very clear & helpful')
-  const [highlight, setHighlight] = useState<string>('')
+  // Step 1: 5 Feedback questions (all ratings default 0)
+  const [overallRating, setOverallRating] = useState<number>(0)
+  const [guideRating, setGuideRating] = useState<number>(0)
+  const [safetyRating, setSafetyRating] = useState<number>(0)
+  const [pacingRating, setPacingRating] = useState<number>(0)
+  const [supportRating, setSupportRating] = useState<number>(0)
   const [comment, setComment] = useState<string>('')
   const [recommend, setRecommend] = useState<string>('Yes, definitely')
   const [consentPublishReview, setConsentPublishReview] = useState(false)
-  const [consentFeaturePhotos, setConsentFeaturePhotos] = useState(false)
 
-  // Optional Travel Keepsake Studio state
+  // Step 2: Optional Travel Keepsake Studio
   const [photos, setPhotos] = useState<KeepsakePhotoItem[]>([])
   const [template, setTemplate] = useState<FeedbackTemplateKey>('emerald-stamp')
   const [tagline, setTagline] = useState<string>(TEMPORARY_TAGLINES[0])
+  const [consentFeaturePhotos, setConsentFeaturePhotos] = useState(false)
 
+  const [step, setStep] = useState<FlowStep>('form')
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [submitted, setSubmitted] = useState(false)
+  const [savingKeepsakes, setSavingKeepsakes] = useState(false)
+  const [keepsakeError, setKeepsakeError] = useState('')
   const [liveShareUrl, setLiveShareUrl] = useState<string | undefined>(undefined)
 
   const context = isLive && liveContext ? liveContext : DEMO_INVITES[demoKind]
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function resetDemo() {
+    if (isLive) return
+    setOverallRating(0)
+    setGuideRating(0)
+    setSafetyRating(0)
+    setPacingRating(0)
+    setSupportRating(0)
+    setComment('')
+    setRecommend('Yes, definitely')
+    setConsentPublishReview(false)
+    setConsentFeaturePhotos(false)
+    setPhotos([])
+    setTemplate('emerald-stamp')
+    setTagline(TEMPORARY_TAGLINES[0])
+    setStep('form')
+    setError('')
+    setKeepsakeError('')
+  }
+
+  async function handleSubmitFeedback(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (overallRating < 1 || overallRating > 5) {
-      setError('Please pick an overall star rating.')
+    if (
+      overallRating < 1 ||
+      guideRating < 1 ||
+      safetyRating < 1 ||
+      pacingRating < 1 ||
+      supportRating < 1
+    ) {
+      setError('Please select a 1–5 star rating for questions 1, 2, and 3.')
       return
     }
-    if (comment.trim().length < 10) {
-      setError('Please share at least a short sentence (10+ characters) in question 5.')
+    if (comment.trim().length > 2000) {
+      setError('Please keep your review under 2,000 characters.')
       return
     }
     setError('')
 
     if (!isLive) {
-      setSubmitted(true)
+      setStep('keepsake')
       return
     }
 
     setSubmitting(true)
+    try {
+      const submitRes = await fetch('/api/feedback/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          token: liveToken,
+          overallRating,
+          guideRating,
+          safetyRating,
+          pacingRating,
+          communication: `${supportRating}/5`,
+          highlight: '',
+          comment: comment.trim(),
+          recommend,
+          consentPublishReview,
+          consentFeaturePhotos: false,
+          photos: [],
+        }),
+      })
+      const submitJson = (await submitRes.json().catch(() => ({}))) as {
+        success?: boolean
+        shareUrl?: string
+        error?: string
+      }
+      if (!submitRes.ok || !submitJson.success) {
+        throw new Error(submitJson.error || 'Could not save your feedback. Please retry.')
+      }
+
+      setLiveShareUrl(submitJson.shareUrl)
+      setStep('keepsake')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong while saving your feedback.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleFinishKeepsakes() {
+    setKeepsakeError('')
+    if (!isLive || photos.length === 0) {
+      setStep('done')
+      return
+    }
+
+    setSavingKeepsakes(true)
     try {
       const uploadedPhotos: Array<{
         cloudinaryUrl: string
@@ -183,46 +251,38 @@ export default function FeedbackExperience({
         })
       }
 
-      const submitRes = await fetch('/api/feedback/submit', {
+      const saveRes = await fetch('/api/feedback/keepsakes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           token: liveToken,
-          overallRating,
-          guideRating,
-          safetyRating,
-          pacingRating,
-          communication,
-          highlight: highlight.trim(),
-          comment: comment.trim(),
-          recommend,
-          consentPublishReview,
           consentFeaturePhotos,
           photos: uploadedPhotos,
         }),
       })
-      const submitJson = (await submitRes.json().catch(() => ({}))) as {
+      const saveJson = (await saveRes.json().catch(() => ({}))) as {
         success?: boolean
         shareUrl?: string
         error?: string
       }
-      if (!submitRes.ok || !submitJson.success) {
-        throw new Error(submitJson.error || 'Could not save your feedback. Please retry.')
+      if (!saveRes.ok || !saveJson.success) {
+        throw new Error(saveJson.error || 'Could not save your keepsake cards. Please retry.')
       }
 
-      setLiveShareUrl(submitJson.shareUrl)
-      setSubmitted(true)
+      setLiveShareUrl(saveJson.shareUrl)
+      setStep('done')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong while saving your feedback.')
+      setKeepsakeError(err instanceof Error ? err.message : 'Could not save keepsake cards.')
     } finally {
-      setSubmitting(false)
+      setSavingKeepsakes(false)
     }
   }
 
-  function resetDemo() {
-    if (isLive) return
-    setSubmitted(false)
-    setError('')
+  function handleSkipKeepsakes() {
+    setPhotos([])
+    setConsentFeaturePhotos(false)
+    setKeepsakeError('')
+    setStep('done')
   }
 
   const demoSwitcher = !isLive ? (
@@ -270,7 +330,7 @@ export default function FeedbackExperience({
             <span className={f.contextBadge}>Feedback link unavailable</span>
             <h1>We could not verify this feedback link.</h1>
             <p className={f.studioSub} style={{ marginTop: 8 }}>
-              Please open the exact personal link sent in your StayLocal email, or message our team on WhatsApp if you need help.
+              Please open the exact personal link sent in your StayLocal email or WhatsApp message, or contact our team on WhatsApp if you need help.
             </p>
             <div className={f.shareBtnRow} style={{ marginTop: 18 }}>
               <a
@@ -353,7 +413,7 @@ export default function FeedbackExperience({
     )
   }
 
-  if (submitted) {
+  if (step === 'done') {
     return (
       <div className={f.page}>
         <div className={f.container}>
@@ -412,15 +472,15 @@ export default function FeedbackExperience({
                   />
 
                   <p className={f.shareHint}>
-                    Note: Facebook and Instagram block pre-filled post captions/auto-tagging from external web links by platform policy, so @stay_local_now branding is embedded directly inside your keepsake image.
+                    Note: Instagram and WhatsApp attach your branded @stay_local_now keepsake image directly on supported mobile browsers; on desktop we download the JPEG ready for posting.
                   </p>
                 </div>
               </div>
             ) : (
               <p className={f.studioSub} style={{ marginTop: 12 }}>
                 {isLive
-                  ? 'No photos were attached (optional). Thank you again for helping future StayLocal travellers!'
-                  : 'No photos were attached (optional). You can edit your demo response below anytime.'}
+                  ? 'No keepsake photos were attached (optional). Thank you again for helping future StayLocal travellers!'
+                  : 'No keepsake photos were attached (optional). You can edit your demo response below anytime.'}
               </p>
             )}
 
@@ -430,7 +490,7 @@ export default function FeedbackExperience({
                   ← Edit Demo Response
                 </button>
               )}
-              {liveShareUrl && (
+              {liveShareUrl && photos.length > 0 && (
                 <a href={liveShareUrl} className={f.secondaryBtn} style={{ width: 'auto' }}>
                   Open Public Share Page ↗
                 </a>
@@ -455,164 +515,183 @@ export default function FeedbackExperience({
             {context.productLabel} · {context.location}
           </span>
           <h1>
-            Hi {context.customerFirstName}, how was your {context.tripTitle}?
+            {step === 'form'
+              ? `Hi ${context.customerFirstName}, how was your ${context.tripTitle}?`
+              : `Create your ${context.tripTitle} keepsake`}
           </h1>
           <p>
-            {context.completedDateLabel} · Takes under 2 minutes. Uploading keepsake photos is completely optional.
+            {step === 'form'
+              ? `${context.completedDateLabel} · Step 1 of 2 — takes under 2 minutes.`
+              : 'Optional Step 2 of 2 · Turn your favourite photos into a branded StayLocal card or skip anytime.'}
           </p>
         </header>
 
-        <div className={f.workspace}>
-          {/* Left: 6-Question Feedback Form */}
-          <form className={f.formCard} onSubmit={handleSubmit} noValidate>
-            {/* Question 1 */}
-            <div className={f.questionBlock}>
-              <span className={f.qLabel}>1. Overall, how would you rate your experience?</span>
-              <div className={f.starRow} role="radiogroup" aria-label="Overall rating">
-                {[1, 2, 3, 4, 5].map(n => (
-                  <button
-                    key={n}
-                    type="button"
-                    role="radio"
-                    aria-checked={overallRating === n}
-                    aria-label={`Overall rating: ${n} out of 5`}
-                    className={f.starBtn}
-                    onClick={() => setOverallRating(n)}
-                  >
-                    <StarIcon filled={n <= overallRating} />
-                  </button>
-                ))}
-                <span className={f.ratingText}>{RATING_LABELS[overallRating]}</span>
-              </div>
-            </div>
-
-            {/* Question 2 */}
-            <div className={f.questionBlock}>
-              <span className={f.qLabel}>2. How did each part of the trip feel?</span>
-              <div className={f.aspectGrid}>
-                <AspectStars label="Guide, crew & host support" value={guideRating} onChange={setGuideRating} />
-                <AspectStars label="Safety, equipment & stays" value={safetyRating} onChange={setSafetyRating} />
-                <AspectStars label="Itinerary pacing & value" value={pacingRating} onChange={setPacingRating} />
-              </div>
-            </div>
-
-            {/* Question 3 */}
-            <div className={f.questionBlock}>
-              <span className={f.qLabel}>3. How clear was pre-trip booking &amp; WhatsApp support?</span>
-              <div className={f.pillGroup} role="radiogroup" aria-label="Pre-trip support rating">
-                {COMMUNICATION_OPTIONS.map(opt => (
-                  <button
-                    key={opt}
-                    type="button"
-                    role="radio"
-                    aria-checked={communication === opt}
-                    className={`${f.choicePill} ${communication === opt ? f.choicePillActive : ''}`}
-                    onClick={() => setCommunication(opt)}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Question 4 */}
-            <div className={f.questionBlock}>
-              <label htmlFor="highlight-input" className={f.qLabel}>
-                4. What was the most memorable highlight of your journey?
-              </label>
-              <input
-                id="highlight-input"
-                type="text"
-                className={f.textInput}
-                maxLength={150}
-                value={highlight}
-                onChange={e => setHighlight(e.target.value)}
-                placeholder="e.g. Morning rapids, summit sunrise, or calm island swim…"
-              />
-            </div>
-
-            {/* Question 5 */}
-            <div className={f.questionBlock}>
-              <label htmlFor="review-textarea" className={f.qLabel}>
-                5. Share your review — what stood out and what can we improve?
-              </label>
-              <span className={f.qHint}>Honest details help future travellers and help our crew do better.</span>
-              <textarea
-                id="review-textarea"
-                rows={4}
-                maxLength={2000}
-                className={f.textarea}
-                value={comment}
-                onChange={e => setComment(e.target.value)}
-                placeholder="Tell us about your guide, comfort, arrangements, or anything we should improve…"
-                required
-              />
-            </div>
-
-            {/* Question 6 */}
-            <div className={f.questionBlock}>
-              <span className={f.qLabel}>6. Would you recommend StayLocal to friends or family?</span>
-              <div className={f.pillGroup} role="radiogroup" aria-label="Recommend StayLocal">
-                {RECOMMEND_OPTIONS.map(opt => (
-                  <button
-                    key={opt}
-                    type="button"
-                    role="radio"
-                    aria-checked={recommend === opt}
-                    className={`${f.choicePill} ${recommend === opt ? f.choicePillActive : ''}`}
-                    onClick={() => setRecommend(opt)}
-                  >
-                    {opt}
-                  </button>
-                ))}
+        <div className={f.singleStepWrap}>
+          {step === 'form' ? (
+            <form className={f.formCard} onSubmit={handleSubmitFeedback} noValidate>
+              {/* Question 1 */}
+              <div className={f.questionBlock}>
+                <span className={f.qLabel}>1. Overall, how would you rate your experience?</span>
+                <div className={f.starRow} role="radiogroup" aria-label="Overall rating">
+                  {[1, 2, 3, 4, 5].map(n => (
+                    <button
+                      key={n}
+                      type="button"
+                      role="radio"
+                      aria-checked={overallRating === n}
+                      aria-label={`Overall rating: ${n} out of 5`}
+                      className={f.starBtn}
+                      onClick={() => setOverallRating(n)}
+                    >
+                      <StarIcon filled={n <= overallRating} />
+                    </button>
+                  ))}
+                  <span className={f.ratingText}>{RATING_LABELS[overallRating]}</span>
+                </div>
               </div>
 
-              <div className={f.consentList}>
-                <label className={f.consentLabel}>
-                  <input
-                    type="checkbox"
-                    checked={consentPublishReview}
-                    onChange={e => setConsentPublishReview(e.target.checked)}
+              {/* Question 2 */}
+              <div className={f.questionBlock}>
+                <span className={f.qLabel}>2. How did each part of the trip feel?</span>
+                <div className={f.aspectGrid}>
+                  <AspectStars label="Guide, crew & host support" value={guideRating} onChange={setGuideRating} />
+                  <AspectStars label="Safety, equipment & stays" value={safetyRating} onChange={setSafetyRating} />
+                  <AspectStars label="Itinerary pacing & value" value={pacingRating} onChange={setPacingRating} />
+                </div>
+              </div>
+
+              {/* Question 3 */}
+              <div className={f.questionBlock}>
+                <span className={f.qLabel}>3. How clear was pre-trip booking &amp; WhatsApp support?</span>
+                <div className={f.aspectGrid}>
+                  <AspectStars
+                    label="Pre-trip booking & WhatsApp support"
+                    value={supportRating}
+                    onChange={setSupportRating}
                   />
-                  <span>Yes, StayLocal may display my first name and review on the website.</span>
-                </label>
+                </div>
               </div>
-            </div>
 
-            {error && (
-              <p role="alert" className={f.errorAlert}>
-                {error}
-              </p>
-            )}
+              {/* Question 4 */}
+              <div className={f.questionBlock}>
+                <label htmlFor="review-textarea" className={f.qLabel}>
+                  4. Share your review — what stood out and what can we improve?
+                </label>
+                <span className={f.qHint}>Optional · Up to 2,000 characters ({comment.length}/2000)</span>
+                <textarea
+                  id="review-textarea"
+                  rows={4}
+                  maxLength={2000}
+                  className={f.textarea}
+                  value={comment}
+                  onChange={e => setComment(e.target.value)}
+                  placeholder="Optional — tell us about your guide, comfort, arrangements, or anything we should improve…"
+                />
+              </div>
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className={f.primaryBtn}
-              style={{ marginTop: 12 }}
-            >
-              {submitting
-                ? 'Saving feedback & keepsake…'
-                : photos.length > 0
-                  ? 'Submit Feedback & View Keepsakes →'
-                  : 'Submit Feedback →'}
-            </button>
-          </form>
+              {/* Question 5 */}
+              <div className={f.questionBlock}>
+                <span className={f.qLabel}>5. Would you recommend StayLocal to friends or family?</span>
+                <div className={f.pillGroup} role="radiogroup" aria-label="Recommend StayLocal">
+                  {RECOMMEND_OPTIONS.map(opt => (
+                    <button
+                      key={opt}
+                      type="button"
+                      role="radio"
+                      aria-checked={recommend === opt}
+                      className={`${f.choicePill} ${recommend === opt ? f.choicePillActive : ''}`}
+                      onClick={() => setRecommend(opt)}
+                    >
+                      {opt}
+                    </button>
+                  ))}
+                </div>
 
-          {/* Right: Optional Travel Keepsake Studio */}
-          <KeepsakeStudio
-            context={context}
-            photos={photos}
-            onPhotosChange={setPhotos}
-            template={template}
-            onTemplateChange={setTemplate}
-            tagline={tagline}
-            onTaglineChange={setTagline}
-            consentFeaturePhotos={consentFeaturePhotos}
-            onConsentFeaturePhotosChange={setConsentFeaturePhotos}
-            demoMode={!isLive}
-            shareUrl={liveShareUrl}
-          />
+                <div className={f.consentList}>
+                  <label className={f.consentLabel}>
+                    <input
+                      type="checkbox"
+                      checked={consentPublishReview}
+                      onChange={e => setConsentPublishReview(e.target.checked)}
+                    />
+                    <span>Yes, StayLocal may display my first name and review on the website.</span>
+                  </label>
+                </div>
+              </div>
+
+              {error && (
+                <p role="alert" className={f.errorAlert}>
+                  {error}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className={f.primaryBtn}
+                style={{ marginTop: 12 }}
+              >
+                {submitting ? 'Saving feedback…' : 'Submit Feedback →'}
+              </button>
+            </form>
+          ) : (
+            <section aria-label="Optional keepsake step">
+              <div className={f.stepBar}>
+                <span className={f.stepBadge}>✓ Feedback Saved · Optional Keepsake Studio</span>
+                <button
+                  type="button"
+                  className={f.skipBtn}
+                  onClick={handleSkipKeepsakes}
+                  disabled={savingKeepsakes}
+                >
+                  Skip Keepsake →
+                </button>
+              </div>
+
+              <KeepsakeStudio
+                context={context}
+                photos={photos}
+                onPhotosChange={setPhotos}
+                template={template}
+                onTemplateChange={setTemplate}
+                tagline={tagline}
+                onTaglineChange={setTagline}
+                consentFeaturePhotos={consentFeaturePhotos}
+                onConsentFeaturePhotosChange={setConsentFeaturePhotos}
+                demoMode={!isLive}
+                shareUrl={liveShareUrl}
+              />
+
+              {keepsakeError && (
+                <p role="alert" className={f.errorAlert}>
+                  {keepsakeError}
+                </p>
+              )}
+
+              <div className={f.keepsakeFooter}>
+                {photos.length > 0 && (
+                  <button
+                    type="button"
+                    disabled={savingKeepsakes}
+                    className={f.primaryBtn}
+                    style={{ flex: 1 }}
+                    onClick={() => void handleFinishKeepsakes()}
+                  >
+                    {savingKeepsakes ? 'Saving keepsakes…' : 'Save Keepsakes & Finish →'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  disabled={savingKeepsakes}
+                  className={f.secondaryBtn}
+                  style={{ flex: photos.length > 0 ? undefined : 1, width: photos.length > 0 ? 'auto' : '100%' }}
+                  onClick={handleSkipKeepsakes}
+                >
+                  Skip &amp; Finish →
+                </button>
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>

@@ -37,6 +37,7 @@ export default async function AdminFeedbackPage() {
   const items = rows.map(row => ({
     id: row.id,
     shareId: row.shareId,
+    productKind: (row.productKind ?? 'TOUR') as 'TREK' | 'TOUR' | 'ACTIVITY',
     customerFirstName: row.customerFirstName,
     overallRating: row.overallRating,
     guideRating: row.guideRating,

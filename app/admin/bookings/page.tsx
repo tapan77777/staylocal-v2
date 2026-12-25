@@ -2,9 +2,8 @@ import { trekSystemEnabled } from '@/lib/treks/flags'
 import { activitySystemEnabled } from '@/lib/activities/flags'
 import { cloudflareEmailConfigured } from '@/lib/feedback/email'
 import { feedbackSystemEnabled } from '@/lib/feedback/flags'
-import { formatInr } from '@/lib/pricing'
 import { prisma } from '@/lib/prisma'
-import BookingActions from '@/components/admin/BookingActions'
+import AdminBookingsTable from '@/components/admin/AdminBookingsTable'
 import { requireAdmin } from '@/lib/requireAdmin'
 
 export const dynamic = 'force-dynamic'
@@ -56,6 +55,33 @@ export default async function AdminBookings({
     ]),
   )
 
+  const rows = bookings.map(b => ({
+    id: b.id,
+    name: b.name,
+    phone: b.phone,
+    email: b.email,
+    tripSlug: b.tripSlug,
+    people: b.people,
+    month: b.month,
+    status: b.status,
+    estimatedPrice: b.estimatedPrice,
+    createdAtLabel: new Date(b.createdAt).toLocaleDateString('en-IN'),
+    trekSelection: trekSelections.has(b.id)
+      ? {
+          departureLabel: trekSelections.get(b.id)!.departureLabel,
+          priceAdult: trekSelections.get(b.id)!.priceAdult,
+        }
+      : null,
+    activitySelection: activitySelections.has(b.id)
+      ? {
+          activityDate: activitySelections.get(b.id)!.activityDate,
+          sessionLabel: activitySelections.get(b.id)!.sessionLabel,
+          priceAdult: activitySelections.get(b.id)!.priceAdult,
+        }
+      : null,
+    inviteSummary: inviteByBooking.get(b.id) ?? null,
+  }))
+
   const statuses = ['all', 'pending', 'confirmed', 'completed', 'cancelled']
 
   return (
@@ -79,7 +105,7 @@ export default async function AdminBookings({
           <strong>Complete &amp; WhatsApp</strong> in any booking row to generate a customer&apos;s feedback link and message them directly.
         </p>
       )}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
         {statuses.map(s => (
           <a
             key={s}
@@ -99,117 +125,11 @@ export default async function AdminBookings({
           </a>
         ))}
       </div>
-      <div style={{ background: '#fff', border: '1px solid var(--border)', borderRadius: 16, overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ background: 'var(--bg-muted)' }}>
-                {['Name', 'Phone', 'Email', 'Trip', 'People', 'Month', 'Status', 'Date', 'Actions'].map(h => (
-                  <th
-                    key={h}
-                    style={{
-                      padding: '10px 16px',
-                      textAlign: 'left',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      color: 'var(--text-secondary)',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {bookings.map(b => {
-                const badgeColors =
-                  b.status === 'confirmed'
-                    ? { bg: '#d1fae5', color: '#065f46' }
-                    : b.status === 'completed'
-                      ? { bg: '#e8f5f0', color: '#0d6b50' }
-                      : b.status === 'cancelled'
-                        ? { bg: '#fee2e2', color: '#991b1b' }
-                        : { bg: '#fef3c7', color: '#92400e' }
-
-                return (
-                  <tr key={b.id} style={{ borderTop: '1px solid var(--border-light)' }}>
-                    <td style={td}>{b.name}</td>
-                    <td style={td}>{b.phone}</td>
-                    <td style={td}>{b.email || '—'}</td>
-                    <td style={td}>
-                      {b.tripSlug}
-                      {trekSelections.has(b.id) && (
-                        <>
-                          <small style={{ display: 'block', marginTop: 5 }}>
-                            {trekSelections.get(b.id)!.departureLabel}
-                          </small>
-                          <small style={{ display: 'block', marginTop: 4 }}>
-                            {formatInr(trekSelections.get(b.id)!.priceAdult)} / person ·{' '}
-                            {b.estimatedPrice !== null
-                              ? `${formatInr(b.estimatedPrice)} estimated total`
-                              : 'quote pending'}
-                          </small>
-                        </>
-                      )}
-                      {activitySelections.has(b.id) && (
-                        <>
-                          <small style={{ display: 'block', marginTop: 5 }}>
-                            {activitySelections.get(b.id)!.activityDate} ·{' '}
-                            {activitySelections.get(b.id)!.sessionLabel}
-                          </small>
-                          <small style={{ display: 'block', marginTop: 4 }}>
-                            {formatInr(activitySelections.get(b.id)!.priceAdult)} / person ·{' '}
-                            {b.estimatedPrice !== null
-                              ? `${formatInr(b.estimatedPrice)} estimated total`
-                              : 'quote pending'}
-                          </small>
-                        </>
-                      )}
-                    </td>
-                    <td style={td}>{b.people}</td>
-                    <td style={td}>{b.month || '—'}</td>
-                    <td style={td}>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          padding: '3px 8px',
-                          borderRadius: 999,
-                          background: badgeColors.bg,
-                          color: badgeColors.color,
-                        }}
-                      >
-                        {b.status}
-                      </span>
-                    </td>
-                    <td style={td}>{new Date(b.createdAt).toLocaleDateString('en-IN')}</td>
-                    <td style={td}>
-                      <BookingActions
-                        id={b.id}
-                        current={b.status}
-                        customerEmail={b.email}
-                        customerPhone={b.phone}
-                        feedbackEnabled={fbEnabled}
-                        emailConfigured={emailConfigured}
-                        inviteSummary={inviteByBooking.get(b.id) ?? null}
-                      />
-                    </td>
-                  </tr>
-                )
-              })}
-              {bookings.length === 0 && (
-                <tr>
-                  <td colSpan={9} style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
-                    No bookings found
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <AdminBookingsTable
+        bookings={rows}
+        feedbackEnabled={fbEnabled}
+        emailConfigured={emailConfigured}
+      />
     </>
   )
 }
-
-const td: React.CSSProperties = { padding: '12px 16px', fontSize: 13, color: '#1a1a1a', whiteSpace: 'nowrap' }

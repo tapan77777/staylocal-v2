@@ -90,6 +90,57 @@
   color: var(--text-secondary);
 }
 
+/* ── Two-Step Single-Column Layout ────────────────────────────────────────── */
+.singleStepWrap {
+  max-width: 700px;
+  margin: 0 auto;
+}
+
+.stepBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.stepBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--green-light);
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.skipBtn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid #cfc8b5;
+  background: #ffffff;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.skipBtn:hover {
+  border-color: var(--green);
+  color: var(--green-dark);
+}
+
+.keepsakeFooter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
 /* ── Main 2-Column Workspace ──────────────────────────────────────────────── */
 .workspace {
   display: grid;
@@ -112,8 +163,6 @@
   border-radius: 20px;
   padding: 24px;
   box-shadow: var(--shadow-sm);
-  position: sticky;
-  top: 84px;
 }
 
 /* ── 6 Feedback Questions ─────────────────────────────────────────────────── */

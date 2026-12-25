@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { adminAccess } from '@/lib/admin-access'
 import { adminError, AdminError, positiveId } from '@/lib/admin-errors'
 import { isBookingStatus, canChangeBookingStatus } from '@/lib/booking-status'
+import { deleteCloudinaryAssets } from '@/lib/feedback/cloudinary'
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const access = await adminAccess('admin', req)
@@ -30,4 +31,38 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     })
     return NextResponse.json(booking)
   } catch (error) { return adminError(error) }
+}
+
+export async function DELETE(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const access = await adminAccess('admin', req)
+  if (!access.ok) return access.response
+
+  const id = positiveId((await params).id)
+  if (!id) return NextResponse.json({ error: 'Invalid booking ID.' }, { status: 400 })
+
+  try {
+    const publicIds = await prisma.$transaction(async tx => {
+      const existing = await tx.booking.findUnique({
+        where: { id },
+        include: {
+          feedback: { include: { photos: { select: { cloudinaryPublicId: true } } } },
+        },
+      })
+      if (!existing) throw new AdminError('Booking not found.', 404)
+
+      await tx.trekEnquiry.deleteMany({ where: { bookingId: id } })
+      await tx.activityEnquiry.deleteMany({ where: { bookingId: id } })
+      await tx.feedbackPhoto.deleteMany({ where: { feedback: { bookingId: id } } })
+      await tx.tripFeedback.deleteMany({ where: { bookingId: id } })
+      await tx.feedbackInvite.deleteMany({ where: { bookingId: id } })
+      await tx.booking.delete({ where: { id } })
+
+      return existing.feedback?.photos.map(p => p.cloudinaryPublicId) ?? []
+    })
+
+    await deleteCloudinaryAssets(publicIds).catch(() => {})
+    return NextResponse.json({ success: true, deletedId: id })
+  } catch (error) {
+    return adminError(error)
+  }
 }

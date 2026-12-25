@@ -1,8 +1,8 @@
 'use client'
-import { signOut, useSession } from 'next-auth/react'
+import { useEffect, useState } from 'react'
+import { SessionProvider, signOut, useSession } from 'next-auth/react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { SessionProvider } from 'next-auth/react'
 import styles from './admin-shell.module.css'
 
 const NAV = [
@@ -17,55 +17,142 @@ const NAV = [
 function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { data: session } = useSession()
+  const [menuOpen, setMenuOpen] = useState(false)
   const builderPage = /^\/admin\/trips\/(?:new|[^/]+\/(?:edit|preview))$/.test(pathname)
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [menuOpen])
 
   if (pathname === '/admin/login') return <>{children}</>
 
+  const role = (session?.user as { role?: string } | undefined)?.role
+  const visibleNav = NAV.filter(
+    item => !['/admin/bookings', '/admin/feedback', '/admin/users'].includes(item.href) || role === 'admin',
+  )
+
   return (
-    <div className={builderPage ? styles.builderShell : undefined} style={{ display: 'flex', minHeight: '100vh' }}>
-      {/* Sidebar */}
-      <aside className={styles.sidebar} style={{ width: 220, background: '#0d3d2e', flexShrink: 0, display: 'flex', flexDirection: 'column', padding: '24px 0' }}>
-        <div style={{ padding: '0 20px 24px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-          <div style={{ fontFamily: 'var(--font-playfair)', fontSize: 20, fontWeight: 700, color: '#fff' }}>
-            Stay<span style={{ color: '#6ee7b7' }}>Local</span>
+    <div className={`${styles.shell} ${builderPage ? styles.builderShell : ''}`}>
+      {menuOpen && (
+        <div
+          className={styles.backdrop}
+          aria-hidden="true"
+          onClick={() => setMenuOpen(false)}
+        />
+      )}
+
+      {/* Sidebar (persistent on desktop, slide-over drawer on tablet/mobile) */}
+      <aside
+        id="admin-sidebar-nav"
+        className={`${styles.sidebar} ${menuOpen ? styles.sidebarOpen : ''}`}
+      >
+        <div className={styles.brandRow}>
+          <div>
+            <div style={{ fontFamily: 'var(--font-playfair)', fontSize: 20, fontWeight: 700, color: '#fff' }}>
+              Stay<span style={{ color: '#6ee7b7' }}>Local</span>
+            </div>
+            <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', marginTop: 2 }}>Admin Panel</p>
           </div>
-          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', marginTop: 2 }}>Admin Panel</p>
+          <button
+            type="button"
+            className={styles.closeDrawerBtn}
+            aria-label="Close navigation menu"
+            onClick={() => setMenuOpen(false)}
+          >
+            ✕
+          </button>
         </div>
-        <nav style={{ flex: 1, padding: '16px 12px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {NAV.filter(item => !['/admin/bookings', '/admin/feedback', '/admin/users'].includes(item.href) || (session?.user as { role?: string } | undefined)?.role === 'admin').map(item => {
+
+        <nav className={styles.navList} aria-label="Admin sections">
+          {visibleNav.map(item => {
             const active = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
             return (
-              <Link key={item.href} href={item.href} style={{
-                padding: '10px 14px', borderRadius: 10, textDecoration: 'none',
-                fontSize: 14, fontWeight: active ? 600 : 400,
-                background: active ? '#059669' : 'transparent',
-                color: active ? '#fff' : 'rgba(255,255,255,0.6)',
-                transition: 'background 0.15s'
-              }}>
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                className={`${styles.navLink} ${active ? styles.navLinkActive : ''}`}
+              >
                 {item.label}
               </Link>
             )
           })}
         </nav>
-        <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginBottom: 2 }}>{session?.user?.name}</p>
-          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.35)', marginBottom: 12 }}>{session?.user?.email}</p>
-          <button onClick={() => signOut({ callbackUrl: '/admin/login' })} style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', background: 'none', border: '1px solid rgba(255,255,255,0.2)', borderRadius: 8, padding: '6px 12px', cursor: 'pointer', width: '100%' }}>
+
+        <div className={styles.accountBox}>
+          <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.65)', marginBottom: 2 }}>{session?.user?.name}</p>
+          <p style={{ fontSize: 11, color: 'rgba(255,255,255,0.45)', marginBottom: 12, overflowWrap: 'anywhere' }}>
+            {session?.user?.email}
+          </p>
+          <button
+            type="button"
+            onClick={() => signOut({ callbackUrl: '/admin/login' })}
+            style={{
+              fontSize: 12,
+              color: 'rgba(255,255,255,0.75)',
+              background: 'none',
+              border: '1px solid rgba(255,255,255,0.25)',
+              borderRadius: 8,
+              padding: '7px 12px',
+              cursor: 'pointer',
+              width: '100%',
+            }}
+          >
             Sign out
           </button>
         </div>
       </aside>
 
-      {/* Main */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <header style={{ background: '#fff', borderBottom: '1px solid var(--border)', padding: '0 24px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 12 }}>
-          <Link href="/" target="_blank" style={{ fontSize: 13, color: 'var(--green)', textDecoration: 'none', fontWeight: 600 }}>
+      {/* Main Content */}
+      <div className={styles.mainWrap}>
+        <header className={styles.topHeader}>
+          <div className={styles.mobileBrandGroup}>
+            <button
+              type="button"
+              className={styles.menuBtn}
+              aria-expanded={menuOpen}
+              aria-controls="admin-sidebar-nav"
+              onClick={() => setMenuOpen(prev => !prev)}
+            >
+              <span aria-hidden>☰</span>
+              <span>Menu</span>
+            </button>
+            <span style={{ fontFamily: 'var(--font-playfair)', fontSize: 18, fontWeight: 700, color: '#0d3d2e' }}>
+              Stay<span style={{ color: '#1D9E75' }}>Local</span>
+            </span>
+          </div>
+
+          <Link
+            href="/"
+            target="_blank"
+            style={{ fontSize: 13, color: 'var(--green)', textDecoration: 'none', fontWeight: 600, marginLeft: 'auto' }}
+          >
             View Site →
           </Link>
         </header>
-        <main className={styles.content} style={{ flex: 1, minWidth: 0, padding: '28px 24px', background: 'var(--bg)' }}>
-          {children}
-        </main>
+
+        {/* Quick tab bar for tablet & phone */}
+        <nav className={styles.mobileTabs} aria-label="Admin quick tabs">
+          {visibleNav.map(item => {
+            const active = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(item.href))
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`${styles.mobileTabLink} ${active ? styles.mobileTabLinkActive : ''}`}
+              >
+                {item.label}
+              </Link>
+            )
+          })}
+        </nav>
+
+        <main className={styles.content}>{children}</main>
       </div>
     </div>
   )
