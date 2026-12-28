@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 
+import AdminRowDeleteButton from './AdminRowDeleteButton'
 import AdminSearchInput from './AdminSearchInput'
 import AdminTableScroll from './AdminTableScroll'
 import styles from '@/app/admin/admin-shell.module.css'
@@ -15,10 +16,13 @@ export interface AdminExperienceRow {
 
 export default function AdminExperiencesTable({
   experiences,
+  canDelete = false,
 }: {
   experiences: AdminExperienceRow[]
+  canDelete?: boolean
 }) {
   const [query, setQuery] = useState('')
+  const [error, setError] = useState('')
   const needle = query.trim().toLowerCase()
 
   const filtered = needle
@@ -29,6 +33,10 @@ export default function AdminExperiencesTable({
           .includes(needle),
       )
     : experiences
+
+  const headers = canDelete
+    ? ['Title', 'Location', 'Category', 'Status', 'Actions']
+    : ['Title', 'Location', 'Category', 'Status']
 
   return (
     <div>
@@ -41,12 +49,29 @@ export default function AdminExperiencesTable({
         filteredCount={filtered.length}
       />
 
+      {error && (
+        <p
+          role="alert"
+          style={{
+            marginBottom: 12,
+            padding: '10px 14px',
+            borderRadius: 10,
+            background: '#fee2e2',
+            color: '#991b1b',
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          {error}
+        </p>
+      )}
+
       <div className={styles.tableCard}>
         <AdminTableScroll>
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead>
               <tr style={{ background: 'var(--bg-muted)' }}>
-                {['Title', 'Location', 'Category', 'Status'].map(h => (
+                {headers.map(h => (
                   <th
                     key={h}
                     style={{
@@ -82,11 +107,20 @@ export default function AdminExperiencesTable({
                       {e.status}
                     </span>
                   </td>
+                  {canDelete && (
+                    <td style={td}>
+                      <AdminRowDeleteButton
+                        endpoint={`/api/admin/experiences/${e.id}`}
+                        itemName={e.title}
+                        onError={setError}
+                      />
+                    </td>
+                  )}
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={4} style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
+                  <td colSpan={headers.length} style={{ padding: '20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 14 }}>
                     {experiences.length === 0 ? 'No experiences yet' : 'No matching experiences'}
                   </td>
                 </tr>

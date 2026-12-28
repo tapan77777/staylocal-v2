@@ -5,7 +5,8 @@ import { requireAdmin } from '@/lib/requireAdmin'
 export const dynamic = 'force-dynamic'
 
 export default async function AdminUsers() {
-  await requireAdmin('admin')
+  const session = await requireAdmin('admin')
+  const currentUserId = Number((session.user as { id?: string } | undefined)?.id) || null
   const users = await prisma.user.findMany({
     orderBy: { createdAt: 'desc' },
     select: { id: true, name: true, email: true, role: true, createdAt: true },
@@ -22,7 +23,7 @@ export default async function AdminUsers() {
   return (
     <>
       <h1 style={{ fontFamily: 'var(--font-playfair)', fontSize: 26, fontWeight: 700, marginBottom: 16 }}>Users</h1>
-      <AdminUsersTable users={rows} />
+      <AdminUsersTable users={rows} currentUserId={currentUserId} />
     </>
   )
 }
