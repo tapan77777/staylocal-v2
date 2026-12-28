@@ -8,7 +8,8 @@ import styles from '../admin-shell.module.css'
 export const dynamic = 'force-dynamic'
 
 export default async function AdminTrips() {
-  await requireAdmin()
+  const session = await requireAdmin()
+  const canDelete = (session.user as { role?: string } | undefined)?.role === 'admin'
   const trips = await prisma.trip.findMany({ orderBy: { createdAt: 'desc' } })
 
   const kinds = new Map((await getClassifications(trips.map(t => t.id))).map(c => [c.tripId, c.kind]))
@@ -44,7 +45,7 @@ export default async function AdminTrips() {
           + Add New Trip
         </Link>
       </div>
-      <AdminTripsTable trips={rows} />
+      <AdminTripsTable trips={rows} canDelete={canDelete} />
     </>
   )
 }

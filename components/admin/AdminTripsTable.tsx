@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 
+import AdminRowDeleteButton from './AdminRowDeleteButton'
 import AdminSearchInput from './AdminSearchInput'
 import AdminTableScroll from './AdminTableScroll'
 import styles from '@/app/admin/admin-shell.module.css'
@@ -18,8 +19,15 @@ export interface AdminTripRow {
   kind: string
 }
 
-export default function AdminTripsTable({ trips }: { trips: AdminTripRow[] }) {
+export default function AdminTripsTable({
+  trips,
+  canDelete = false,
+}: {
+  trips: AdminTripRow[]
+  canDelete?: boolean
+}) {
   const [query, setQuery] = useState('')
+  const [error, setError] = useState('')
   const needle = query.trim().toLowerCase()
 
   const filtered = needle
@@ -41,6 +49,23 @@ export default function AdminTripsTable({ trips }: { trips: AdminTripRow[] }) {
         totalCount={trips.length}
         filteredCount={filtered.length}
       />
+
+      {error && (
+        <p
+          role="alert"
+          style={{
+            marginBottom: 12,
+            padding: '10px 14px',
+            borderRadius: 10,
+            background: '#fee2e2',
+            color: '#991b1b',
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          {error}
+        </p>
+      )}
 
       <div className={styles.tableCard}>
         <AdminTableScroll>
@@ -96,23 +121,50 @@ export default function AdminTripsTable({ trips }: { trips: AdminTripRow[] }) {
                     </span>
                   </td>
                   <td style={td}>
-                    <Link href={`/admin/trips/${trip.id}/edit`} style={{ fontSize: 13, color: 'var(--green)', textDecoration: 'none', fontWeight: 600 }}>
-                      Edit
-                    </Link>
-                    {' · '}
-                    <Link
-                      href={
-                        trip.kind === 'TREK'
-                          ? `/treks/${trip.slug}`
-                          : trip.kind === 'ACTIVITY'
-                            ? `/adventures/${trip.slug}`
-                            : `/trip/${trip.slug}`
-                      }
-                      target="_blank"
-                      style={{ fontSize: 13, color: 'var(--text-secondary)', textDecoration: 'none' }}
-                    >
-                      View
-                    </Link>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center', minWidth: 165 }}>
+                      <Link
+                        href={`/admin/trips/${trip.id}/edit`}
+                        style={{
+                          fontSize: 11,
+                          padding: '5px 10px',
+                          borderRadius: 999,
+                          background: '#e8f5f0',
+                          color: '#0d6b50',
+                          textDecoration: 'none',
+                          fontWeight: 600,
+                        }}
+                      >
+                        Edit
+                      </Link>
+                      <Link
+                        href={
+                          trip.kind === 'TREK'
+                            ? `/treks/${trip.slug}`
+                            : trip.kind === 'ACTIVITY'
+                              ? `/adventures/${trip.slug}`
+                              : `/trip/${trip.slug}`
+                        }
+                        target="_blank"
+                        style={{
+                          fontSize: 11,
+                          padding: '5px 10px',
+                          borderRadius: 999,
+                          background: '#f3f4f6',
+                          color: '#374151',
+                          textDecoration: 'none',
+                          fontWeight: 600,
+                        }}
+                      >
+                        View ↗
+                      </Link>
+                      {canDelete && (
+                        <AdminRowDeleteButton
+                          endpoint={`/api/admin/trips/${trip.id}`}
+                          itemName={trip.title}
+                          onError={setError}
+                        />
+                      )}
+                    </div>
                   </td>
                 </tr>
               ))}

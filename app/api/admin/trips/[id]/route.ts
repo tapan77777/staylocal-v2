@@ -98,7 +98,34 @@ export async function DELETE(req: NextRequest, { params }: Context) {
   const id = positiveId((await params).id)
   if (!id) return NextResponse.json({ error: 'Invalid trip ID.' }, { status: 400 })
   try {
-    await prisma.trip.delete({ where: { id } })
-    return NextResponse.json({ success: true })
+    await prisma.$transaction(async tx => {
+      const existing = await tx.trip.findUnique({ where: { id } })
+      if (!existing) throw new AdminError('Trip not found.', 404)
+
+      if ('trekEnquiry' in tx && tx.trekEnquiry) {
+        await tx.trekEnquiry.deleteMany({ where: { tripId: id } })
+      }
+      if ('activityEnquiry' in tx && tx.activityEnquiry) {
+        await tx.activityEnquiry.deleteMany({ where: { tripId: id } })
+      }
+      if ('trekContent' in tx && tx.trekContent) {
+        await tx.trekContent.deleteMany({ where: { tripId: id } })
+      }
+      if ('activityContent' in tx && tx.activityContent) {
+        await tx.activityContent.deleteMany({ where: { tripId: id } })
+      }
+      if ('trekDeparture' in tx && tx.trekDeparture) {
+        await tx.trekDeparture.deleteMany({ where: { tripId: id } })
+      }
+      if ('activitySession' in tx && tx.activitySession) {
+        await tx.activitySession.deleteMany({ where: { tripId: id } })
+      }
+      if ('tripPackage' in tx && tx.tripPackage) {
+        await tx.tripPackage.deleteMany({ where: { tripId: id } })
+      }
+
+      await tx.trip.delete({ where: { id } })
+    })
+    return NextResponse.json({ success: true, deletedId: id })
   } catch (error) { return adminError(error) }
 }
